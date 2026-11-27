@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOT. 213 | فسيولوجيا العلاقات المائية وبيولوجيا الخلية - جامعة الزقازيق</title>
+    
+    <!-- Google Fonts: Cairo & IBM Plex Sans Arabic for crisp Arabic + Inter & JetBrains Mono for English scientific terms -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js for 3D Interactive Molecular & Organelle Background + 3D Organelle Viewer -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        arabic: ['Cairo', 'sans-serif'],
+                        english: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        emeraldDeep: '#022c22',
+                        emeraldBio: '#064e3b',
+                        tealCell: '#0d9488',
+                        chlorophyll: '#10b981',
+                        aquaCyan: '#06b6d4',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg-primary: #021a14;
+            --accent-glow: #10b981;
+            --accent-secondary: #06b6d4;
+        }
+
+        body {
+            font-family: 'Cairo', 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: #ecfdf5;
+            overflow-x: hidden;
+        }
+
+        .en-term {
+            font-family: 'Inter', sans-serif;
+            direction: ltr;
+            display: inline-block;
+        }
+
+        .formula-box {
+            font-family: 'JetBrains Mono', monospace;
+            direction: ltr;
+            background: rgba(6, 78, 59, 0.45);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+        }
+
+        /* Glassmorphism Cards */
+        .bio-glass {
+            background: rgba(6, 44, 34, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(16, 185, 129, 0.22);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .bio-glass:hover {
+            border-color: rgba(6, 182, 212, 0.5);
+            box-shadow: 0 15px 35px -5px rgba(16, 185, 129, 0.2);
+        }
+
+        /* Accordion & Layer Transitions */
+        .layer-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .layer-content.open {
+            grid-template-rows: 1fr;
+        }
+        .layer-inner {
+            overflow: hidden;
+        }
+
+        /* Floating Animations */
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.5)); }
+            50% { filter: drop-shadow(0 0 18px rgba(6, 182, 212, 0.8)); }
+        }
+        .glow-svg {
+            animation: pulseGlow 4s infinite ease-in-out;
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        /* Edit Mode Highlighting */
+        body.edit-mode-active [data-editable="true"] {
+            outline: 2px dashed #f59e0b;
+            outline-offset: 4px;
+            border-radius: 6px;
+            background-color: rgba(245, 158, 11, 0.08);
+            cursor: text;
+            transition: background-color 0.2s;
+        }
+        body.edit-mode-active [data-editable="true"]:focus {
+            outline: 2px solid #fbbf24;
+            background-color: rgba(245, 158, 11, 0.18);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #021a14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0d9488;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+
+        /* Canvas container */
+        #bg-3d-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        #organelle-3d-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 1rem;
+            cursor: grab;
+        }
+        #organelle-3d-container canvas:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- 3D Ambient Background Canvas (Floating H2O & Organelles) -->
+    <canvas id="bg-3d-canvas"></canvas>
+
+    <!-- Toast Notification System (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation & Control Bar -->
+    <header class="sticky top-0 z-40 bio-glass border-b border-emerald-500/30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- University & Course Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/30 text-emerald-950 font-black text-lg">
+                    213
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">جامعة الزقازيق • كلية العلوم</span>
+                        <span class="hidden sm:inline-block text-xs text-cyan-300 font-mono">BOT. 213 (2025-2026)</span>
+                    </div>
+                    <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight" data-editable="true">
+                        فسيولوجيا العلاقات المائية وبيولوجيا الخلية
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Action Controls: Search, Edit Mode, Export & Publish -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Quick Search -->
+                <div class="relative hidden md:block">
+                    <input type="text" id="global-search" placeholder="ابحث في المقرر (Osmosis, ATP, TEM...)" 
+                        class="w-56 lg:w-64 bg-emerald-950/80 border border-emerald-500/30 rounded-xl py-1.5 px-3 pr-9 text-xs text-white placeholder-emerald-400/60 focus:outline-none focus:border-cyan-400 transition">
+                    <i data-lucide="search" class="w-4 h-4 text-emerald-400 absolute right-3 top-2"></i>
+                </div>
+
+                <!-- Toggle Edit Mode -->
+                <button id="toggle-edit-btn" onclick="toggleEditMode()" 
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 transition shadow-sm">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    <span id="edit-btn-label">وضع التعديل</span>
+                </button>
+
+                <!-- Add Custom Note Card Button -->
+                <button onclick="openAddNoteModal()" 
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-teal-500/20 hover:bg-teal-500/30 text-teal-200 border border-teal-400/40 transition">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">إضافة ملاحظة/تجربة</span>
+                </button>
+
+                <!-- Export & Publish Button -->
+                <button onclick="openPublishModal()" 
+                    class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-emerald-950 shadow-lg shadow-emerald-500/25 transition">
+                    <i data-lucide="globe" class="w-4 h-4"></i>
+                    <span>نشر وتصدير الموقع</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Edit Mode Banner (Visible only when Edit Mode is ON) -->
+        <div id="edit-mode-banner" class="hidden bg-amber-500/20 border-t border-amber-400/40 px-4 py-2 text-center text-xs text-amber-200 flex flex-wrap items-center justify-center gap-4">
+            <span class="flex items-center gap-1.5 font-bold">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                وضع التعديل المباشر مفعّل: اضغط على أي نص أو عنوان لتعديله فوراً، ويتم الحفظ تلقائياً في متصفحك.
+            </span>
+            <div class="flex items-center gap-2">
+                <label class="text-amber-300">لون التمييز:</label>
+                <input type="color" id="theme-color-picker" value="#10b981" onchange="changeAccentColor(this.value)" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                <button onclick="resetAllEdits()" class="px-2.5 py-1 rounded-lg bg-red-500/30 hover:bg-red-500/50 text-red-200 border border-red-400/40 font-bold">
+                    استعادة النسخة الأصلية
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+
+        <!-- Hero Section -->
+        <section class="bio-glass rounded-3xl p-6 sm:p-10 relative overflow-hidden border border-emerald-400/30">
+            <div class="absolute -left-20 -top-20 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -right-20 -bottom-20 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-bold">
+                        <i data-lucide="atom" class="w-4 h-4"></i>
+                        <span>منصة تفاعلية ثلاثية الأبعاد للمنهج الكامل (230 صفحة)</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl font-black text-white leading-tight" data-editable="true">
+                        المرجع التفاعلي الشامل في <span class="text-transparent bg-clip-text bg-gradient-to-l from-emerald-400 to-cyan-300">العلاقات المائية للنبات وبيولوجيا الخلية</span>
+                    </h2>
+                    <p class="text-emerald-100/85 text-sm sm:text-base leading-relaxed" data-editable="true">
+                        إعداد: <strong>أ.د. حنان السيد ضيف</strong> (فسيولوجيا العلاقات المائية) و <strong>أ.د. هناء ياسين</strong> (بيولوجيا الخلية - المنهج الجزيئي) — قسم النبات والميكروبيولوجي، كلية العلوم، جامعة الزقازيق (الفرقة الثانية - شعبة النبات والنبات/كيمياء).
+                    </p>
+                    
+                    <!-- Quick Unit Navigation Pills -->
+                    <div class="pt-2 flex flex-wrap gap-2.5">
+                        <button onclick="openUnit('unit-1')" class="px-4 py-2.5 rounded-xl bg-emerald-600/40 hover:bg-emerald-500/50 border border-emerald-400/40 text-xs sm:text-sm font-bold text-white flex items-center gap-2 transition">
+                            <i data-lucide="droplets" class="w-4 h-4 text-cyan-300"></i>
+                            <span>الوحدة 1: العلاقات المائية</span>
+                        </button>
+                        <button onclick="openUnit('unit-2')" class="px-4 py-2.5 rounded-xl bg-teal-600/40 hover:bg-teal-500/50 border border-teal-400/40 text-xs sm:text-sm font-bold text-white flex items-center gap-2 transition">
+                            <i data-lucide="flask-conical" class="w-4 h-4 text-emerald-300"></i>
+                            <span>الوحدة 2: التجارب العملية (Lab)</span>
+                        </button>
+                        <button onclick="openUnit('unit-3')" class="px-4 py-2.5 rounded-xl bg-cyan-600/40 hover:bg-cyan-500/50 border border-cyan-400/40 text-xs sm:text-sm font-bold text-white flex items-center gap-2 transition">
+                            <i data-lucide="dna" class="w-4 h-4 text-amber-300"></i>
+                            <span>الوحدة 3: بيولوجيا الخلية</span>
+                        </button>
+                        <button onclick="openUnit('unit-4')" class="px-4 py-2.5 rounded-xl bg-indigo-600/40 hover:bg-indigo-500/50 border-indigo-400/40 text-xs sm:text-sm font-bold text-white flex items-center gap-2 transition">
+                            <i data-lucide="microscope" class="w-4 h-4 text-purple-300"></i>
+                            <span>الوحدة 4: المجهر الإلكتروني والتوصيف</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive 3D Organelle & Molecule Showcase Box -->
+                <div class="lg:col-span-5">
+                    <div class="bio-glass rounded-2xl p-4 border border-cyan-400/30">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+                                <i data-lucide="box" class="w-4 h-4"></i>
+                                مختبر العرض ثلاثي الأبعاد (اسحب للتدوير)
+                            </span>
+                            <div class="flex gap-1">
+                                <button onclick="switch3DModel('water')" id="btn-3d-water" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-cyan-500 text-emerald-950">جزيء H₂O</button>
+                                <button onclick="switch3DModel('chloroplast')" id="btn-3d-chloroplast" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-900/80 text-emerald-200 hover:bg-emerald-700">البلاستيدة</button>
+                                <button onclick="switch3DModel('mitochondria')" id="btn-3d-mitochondria" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-900/80 text-emerald-200 hover:bg-emerald-700">الميتوكوندريا</button>
+                                <button onclick="switch3DModel('membrane')" id="btn-3d-membrane" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-900/80 text-emerald-200 hover:bg-emerald-700">الغشاء البلازمي</button>
+                            </div>
+                        </div>
+                        <div id="organelle-3d-container" class="w-full h-60 rounded-xl bg-emerald-950/90 border border-emerald-500/20 relative overflow-hidden">
+                            <div id="model-3d-caption" class="absolute bottom-2 right-2 left-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-lg text-[11px] text-emerald-200 pointer-events-none text-center">
+                                جزيء الماء القطبي (H₂O): زاوية 104.5° بين ذرتي الهيدروجين (δ+) والأكسجين (2δ-) لتكوين الروابط الهيدروجينية.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Custom User Added Notes Container (Dynamically Populated) -->
+        <section id="custom-notes-section" class="hidden space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xl font-extrabold text-amber-300 flex items-center gap-2">
+                    <i data-lucide="bookmark-plus" class="w-5 h-5"></i>
+                    <span>إضافاتي وملاحظاتي المخصصة</span>
+                </h3>
+            </div>
+            <div id="custom-notes-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- UNIT I: PHYSIOLOGY OF WATER RELATIONS (فسيولوجيا العلاقات المائية) -->
+        <!-- ===================================================================== -->
+        <section id="unit-1" class="bio-glass rounded-3xl overflow-hidden border-r-4 border-r-cyan-400">
+            <button onclick="toggleSection('unit-1-body', this)" class="w-full p-6 text-right flex items-center justify-between hover:bg-emerald-900/30 transition">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shrink-0">
+                        <i data-lucide="droplets" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Unit I • أ.د. حنان السيد ضيف</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">4 طبقات تفاعلية</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5" data-editable="true">
+                            الوحدة الأولى: فسيولوجيا العلاقات المائية في النبات (<span class="en-term">Physiology of Water Relations</span>)
+                        </h2>
+                    </div>
+                </div>
+                <i data-lucide="chevron-down" class="w-6 h-6 text-cyan-300 transition-transform duration-300 rotate-180 chevron-icon"></i>
+            </button>
+
+            <div id="unit-1-body" class="layer-content open">
+                <div class="layer-inner p-6 pt-0 space-y-4 border-t border-emerald-500/20">
+
+                    <!-- Layer 1.1: Water Properties & Soil Water -->
+                    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-500/25 overflow-hidden">
+                        <button onclick="toggleSection('u1-l1', this)" class="w-full p-4 text-right flex items-center justify-between hover:bg-emerald-900/40 transition">
+                            <span class="font-bold text-base sm:text-lg text-emerald-200 flex items-center gap-2" data-editable="true">
+                                <span class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-xs font-mono">1.1</span>
+                                خصائص الماء الفيزيائية والكيميائية وصور ماء التربة (<span class="en-term">Properties of Water & Soil Water</span>)
+                            </span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-emerald-400 transition-transform duration-300 chevron-icon"></i>
+                        </button>
+                        <div id="u1-l1" class="layer-content">
+                            <div class="layer-inner p-5 pt-2 space-y-6 border-t border-emerald-500/15">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 space-y-2">
+                                        <h4 class="font-bold text-cyan-300" data-editable="true">أهمية الماء وخصائصه (<span class="en-term">Water Properties</span>)</h4>
+                                        <ul class="text-sm text-emerald-100/90 space-y-1.5 list-disc list-inside" data-editable="true">
+                                            <li>يشكل الماء <strong>85–90%</strong> من وزن النباتات العشبية و<strong>50%</strong> من الأجزاء الخشبية.</li>
+                                            <li><strong>القطبية والروابط الهيدروجينية (<span class="en-term">Polarity & H-Bonds</span>):</strong> ذرة الأكسجين تحمل شحنة سالبة جزئية (<span class="en-term">δ-</span>) والهيدروجين شحنة موجبة جزئية (<span class="en-term">δ+</span>).</li>
+                                            <li><strong>الحرارة النوعية العالية (<span class="en-term">High Specific Heat = 4.184 J/g°C</span>):</strong> تعمل كمنظم حراري (<span class="en-term">Thermal Buffer</span>) يحمي النبات من التذبذب الحراري.</li>
+                                            <li><strong>التماسك والتلاصق والخاصية الشعرية (<span class="en-term">Cohesion, Adhesion & Capillarity</span>):</strong> مسؤولة عن التوتر السطحي (<span class="en-term">Surface Tension</span>) وصعود عمود الماء المتصل في أوعية الخشب (<span class="en-term">Xylem</span>).</li>
+                                            <li><strong>مذيب عام (<span class="en-term">Universal Solvent</span>):</strong> ينقل الأملاح المعدنية والمغذيات، ويدخل كمتفاعل أساسي في البناء الضوئي.</li>
+                                        </ul>
+                                    </div>
+
+                                    <!-- SVG Diagram: Soil Water Types & Root Hair -->
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 flex flex-col justify-between">
+                                        <h4 class="font-bold text-emerald-300 mb-2" data-editable="true">صور ماء التربة (<span class="en-term">Types of Soil Water</span>)</h4>
+                                        <svg viewBox="0 0 420 185" class="w-full h-auto rounded-lg bg-emerald-950/90 p-2 glow-svg">
+                                            <!-- Soil Particles -->
+                                            <circle cx="85" cy="95" r="38" fill="#78350f" stroke="#d97706" stroke-width="2"/>
+                                            <text x="85" y="99" text-anchor="middle" fill="#fef3c7" font-size="11" font-weight="bold">حبيبة تربة</text>
+                                            
+                                            <!-- Hygroscopic Water Film -->
+                                            <circle cx="85" cy="95" r="45" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="4 2"/>
+                                            <text x="85" y="36" text-anchor="middle" fill="#7dd3fc" font-size="10">ماء هيجروسكوبي (غير ميسر)</text>
+                                            <line x1="85" y1="40" x2="85" y2="50" stroke="#7dd3fc" stroke-width="1.5"/>
+
+                                            <!-- Second Soil Particle -->
+                                            <circle cx="220" cy="95" r="38" fill="#78350f" stroke="#d97706" stroke-width="2"/>
+                                            <text x="220" y="99" text-anchor="middle" fill="#fef3c7" font-size="11" font-weight="bold">حبيبة تربة</text>
+
+                                            <!-- Capillary Water Bridge (Available) -->
+                                            <path d="M 122 72 Q 152 88 183 72 L 183 118 Q 152 102 122 118 Z" fill="#06b6d4" opacity="0.75"/>
+                                            <text x="152" y="148" text-anchor="middle" fill="#22d3ee" font-size="10" font-weight="bold">الماء الشعري (Capillary)</text>
+                                            <text x="152" y="162" text-anchor="middle" fill="#a7f3d0" font-size="9">الوحيد الميسر للامتصاص</text>
+                                            <line x1="152" y1="115" x2="152" y2="136" stroke="#22d3ee" stroke-width="1.5"/>
+
+                                            <!-- Gravitational Water -->
+                                            <path d="M 320 35 L 320 155" stroke="#3b82f6" stroke-width="4" marker-end="url(#arrowBlue)"/>
+                                            <text x="345" y="85" text-anchor="middle" fill="#93c5fd" font-size="10">ماء الجاذبية</text>
+                                            <text x="345" y="100" text-anchor="middle" fill="#93c5fd" font-size="9">(Gravitational)</text>
+                                            <text x="345" y="114" text-anchor="middle" fill="#fca5a5" font-size="9">يتسرب للأسفل</text>
+                                            <defs>
+                                                <marker id="arrowBlue" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+                                                    <path d="M0,0 L6,3 L0,6 Z" fill="#3b82f6"/>
+                                                </marker>
+                                            </defs>
+                                        </svg>
+                                        <p class="text-xs text-emerald-200/80 mt-2" data-editable="true">
+                                            <strong>السعة الحقلية (<span class="en-term">Field Capacity</span>):</strong> الماء المتبقي بالتربة بعد صرف ماء الجاذبية = الماء الشعري + الهيجروسكوبي + المتبلور. أما <strong>الماء الميسر للنبات (<span class="en-term">PAW</span>)</strong> فهو المحصور بين السعة الحقلية ونقطة الذبول الدائم (<span class="en-term">Permanent Wilting Point</span>).
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Layer 1.2: Diffusion, Imbibition, Permeability & Osmosis -->
+                    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-500/25 overflow-hidden">
+                        <button onclick="toggleSection('u1-l2', this)" class="w-full p-4 text-right flex items-center justify-between hover:bg-emerald-900/40 transition">
+                            <span class="font-bold text-base sm:text-lg text-emerald-200 flex items-center gap-2" data-editable="true">
+                                <span class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-xs font-mono">1.2</span>
+                                الانتشار، التشرب، النفاذية والأسموزية (<span class="en-term">Diffusion, Imbibition, Permeability & Osmosis</span>)
+                            </span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-emerald-400 transition-transform duration-300 chevron-icon"></i>
+                        </button>
+                        <div id="u1-l2" class="layer-content">
+                            <div class="layer-inner p-5 pt-2 space-y-5 border-t border-emerald-500/15">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20">
+                                        <h4 class="font-bold text-cyan-300 mb-1.5" data-editable="true">1. الانتشار (<span class="en-term">Diffusion</span>)</h4>
+                                        <p class="text-xs text-emerald-100/90 leading-relaxed" data-editable="true">
+                                            حركة الجزيئات أو الأيونات من التركيز المرتفع إلى المنخفض بفعل طاقتها الحركية حتى الاتزان. يتأثر بدرجة الحرارة (طردياً)، كثافة الجزيئات (عكسياً مع الجذر التربيعي للكثافة حسب قانون جراهام)، وتدرج ضغط الانتشار (<span class="en-term">DPG</span>).
+                                        </p>
+                                    </div>
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20">
+                                        <h4 class="font-bold text-emerald-300 mb-1.5" data-editable="true">2. التشرب (<span class="en-term">Imbibition</span>)</h4>
+                                        <p class="text-xs text-emerald-100/90 leading-relaxed" data-editable="true">
+                                            امتصاص الماء بواسطة الدقائق الغروية المحبة للماء (<span class="en-term">Hydrophilic Colloids</span>) دون تكوين محلول، مما يسبب زيادة كبيرة في الحجم وانطلاق <strong>حرارة الابتلال (<span class="en-term">Heat of Wetting</span>)</strong>. ترتيب القدرة على التشرب: <strong>البروتينات &gt; النشا &gt; السليلوز</strong>.
+                                        </p>
+                                    </div>
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20">
+                                        <h4 class="font-bold text-teal-300 mb-1.5" data-editable="true">3. النفاذية (<span class="en-term">Permeability</span>)</h4>
+                                        <ul class="text-xs text-emerald-100/90 space-y-1 list-disc list-inside" data-editable="true">
+                                            <li><strong>منفذة (<span class="en-term">Permeable</span>):</strong> الجدار السليلوزي والملجنن.</li>
+                                            <li><strong>غير منفذة (<span class="en-term">Impermeable</span>):</strong> الجدار المغطى بالكيوتين أو السيوبرين.</li>
+                                            <li><strong>شبه منفذة (<span class="en-term">Semipermeable</span>):</strong> غشاء البيضة، ورق البارشمين.</li>
+                                            <li><strong>اختيارية النفاذية (<span class="en-term">Selectively Permeable</span>):</strong> الغشاء البلازمي والتونوبلاست.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <!-- Interactive Osmosis & Plasmolysis Visualizer -->
+                                <div class="p-4 rounded-2xl bg-emerald-900/40 border border-cyan-500/30">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                        <h4 class="font-bold text-white flex items-center gap-2">
+                                            <i data-lucide="eye" class="w-4 h-4 text-cyan-300"></i>
+                                            <span>محاكاة تفاعلية: تأثير المحاليل الأسموزية والبلزمة (<span class="en-term">Plasmolysis & Deplasmolysis</span>)</span>
+                                        </h4>
+                                        <div class="flex gap-1.5">
+                                            <button onclick="setCellState('hypotonic')" class="px-3 py-1 rounded-lg text-xs font-bold bg-cyan-500/30 hover:bg-cyan-500/50 text-cyan-200 border border-cyan-400/40">منخفض التركيز (Hypotonic)</button>
+                                            <button onclick="setCellState('isotonic')" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500/30 hover:bg-emerald-500/50 text-emerald-200 border border-emerald-400/40">متساوي التركيز (Isotonic)</button>
+                                            <button onclick="setCellState('hypertonic')" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-500/30 hover:bg-amber-500/50 text-amber-200 border border-amber-400/40">عالي التركيز (Hypertonic)</button>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                                        <div class="md:col-span-5 flex justify-center">
+                                            <svg id="osmosis-cell-svg" viewBox="0 0 260 170" class="w-full max-w-xs bg-emerald-950 rounded-xl p-2 border border-emerald-500/20">
+                                                <!-- Rigid Cell Wall -->
+                                                <rect x="20" y="15" width="220" height="140" rx="22" fill="none" stroke="#10b981" stroke-width="6"/>
+                                                <!-- Plasma Membrane -->
+                                                <rect id="sim-membrane" x="26" y="21" width="208" height="128" rx="18" fill="#064e3b" stroke="#fbbf24" stroke-width="2.5" style="transition: all 0.5s ease;"/>
+                                                <!-- Central Vacuole -->
+                                                <ellipse id="sim-vacuole" cx="130" cy="85" rx="82" ry="46" fill="#06b6d4" opacity="0.7" style="transition: all 0.5s ease;"/>
+                                                <!-- Nucleus -->
+                                                <circle id="sim-nucleus" cx="55" cy="50" r="12" fill="#f43f5e" style="transition: all 0.5s ease;"/>
+                                                <!-- Water Flow Arrows -->
+                                                <text id="sim-arrows" x="130" y="90" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">H₂O ⟹ الداخل (انتفاخ)</text>
+                                            </svg>
+                                        </div>
+                                        <div class="md:col-span-7 space-y-2">
+                                            <div id="sim-state-title" class="text-base font-extrabold text-cyan-300">حالة الخلية المنتفخة (Turgid Cell - Endosmosis)</div>
+                                            <p id="sim-state-desc" class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+                                                عند وضع الخلية في محلول منخفض التركيز (Hypotonic)، يكون الجهد المائي بالخارج أعلى من الداخل، فيدخل الماء بالأسموزية الداخلية (Endosmosis)، وتمتلئ الفجوة العصارية ويضغط البروتوبلازم على الجدار (TP = WP) ويصبح عجز ضغط الانتشار DPD = 0.
+                                            </p>
+                                            <div id="sim-state-formula" class="formula-box p-2.5 rounded-xl text-xs text-emerald-300">
+                                                Turgid Cell: OP = TP  ⟹  DPD = OP - TP = 0  |  Ψw = 0 bars
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Layer 1.3: DPD, Water Potential & Interactive Numerical Calculator -->
+                    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-500/25 overflow-hidden">
+                        <button onclick="toggleSection('u1-l3', this)" class="w-full p-4 text-right flex items-center justify-between hover:bg-emerald-900/40 transition">
+                            <span class="font-bold text-base sm:text-lg text-emerald-200 flex items-center gap-2" data-editable="true">
+                                <span class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-xs font-mono">1.3</span>
+                                الضغوط الأسموزية والجهد المائي + حاسبة المسائل التفاعلية (<span class="en-term">DPD & Water Potential Ψw</span>)
+                            </span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-emerald-400 transition-transform duration-300 chevron-icon"></i>
+                        </button>
+                        <div id="u1-l3" class="layer-content">
+                            <div class="layer-inner p-5 pt-2 space-y-5 border-t border-emerald-500/15">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 space-y-2">
+                                        <h4 class="font-bold text-cyan-300">معادلات الضغوط (<span class="en-term">Osmotic Relations</span>)</h4>
+                                        <div class="formula-box p-3 rounded-xl text-xs sm:text-sm text-cyan-200 space-y-1">
+                                            <div>DPD (Suction Pressure) = OP - TP</div>
+                                            <div>Ψw = Ψs + Ψp + Ψm  (Usually Ψm ≈ 0)</div>
+                                            <div>Ψw = Ψs + Ψp  (Measured in Bars / MPa)</div>
+                                        </div>
+                                        <p class="text-xs text-emerald-100/85" data-editable="true">
+                                            • ينتقل الماء دائماً من الخلية ذات <strong>DPD الأقل</strong> إلى الخلية ذات <strong>DPD الأعلى</strong>.<br>
+                                            • بمصطلح الجهد المائي: ينتقل الماء من <strong>الجهد المائي الأعلى (Ψw الأقل سلبية)</strong> إلى <strong>الجهد المائي الأقل (الأكثر سلبية)</strong>. الجهد المائي للماء النقي = <strong>صفر</strong>.
+                                        </p>
+                                    </div>
+
+                                    <!-- Interactive Cell A vs Cell B Water Flow Solver -->
+                                    <div class="p-4 rounded-xl bg-cyan-950/40 border border-cyan-400/30 space-y-3">
+                                        <h4 class="font-bold text-amber-300 flex items-center gap-2">
+                                            <i data-lucide="calculator" class="w-4 h-4"></i>
+                                            <span>مختبر حل المسائل: تحديد اتجاه حركة الماء بين خليتين (A و B)</span>
+                                        </h4>
+                                        <div class="grid grid-cols-2 gap-3 text-xs">
+                                            <div class="p-2.5 rounded-lg bg-emerald-950/80 border border-emerald-500/20 space-y-1.5">
+                                                <div class="font-bold text-cyan-300">الخلية (Cell A)</div>
+                                                <label class="block">OP (atm): <input type="number" id="calc-op-a" value="12" oninput="calculateWaterFlow()" class="w-16 bg-emerald-900 border border-emerald-500/40 rounded px-1.5 py-0.5 text-white font-mono"></label>
+                                                <label class="block">TP (atm): <input type="number" id="calc-tp-a" value="5" oninput="calculateWaterFlow()" class="w-16 bg-emerald-900 border border-emerald-500/40 rounded px-1.5 py-0.5 text-white font-mono"></label>
+                                            </div>
+                                            <div class="p-2.5 rounded-lg bg-emerald-950/80 border border-emerald-500/20 space-y-1.5">
+                                                <div class="font-bold text-emerald-300">الخلية (Cell B)</div>
+                                                <label class="block">OP (atm): <input type="number" id="calc-op-b" value="14" oninput="calculateWaterFlow()" class="w-16 bg-emerald-900 border border-emerald-500/40 rounded px-1.5 py-0.5 text-white font-mono"></label>
+                                                <label class="block">TP (atm): <input type="number" id="calc-tp-b" value="12" oninput="calculateWaterFlow()" class="w-16 bg-emerald-900 border border-emerald-500/40 rounded px-1.5 py-0.5 text-white font-mono"></label>
+                                            </div>
+                                        </div>
+                                        <div id="calc-flow-result" class="p-3 rounded-xl bg-emerald-900/60 border border-emerald-400/40 text-xs font-bold text-white">
+                                            DPD(A) = 7 atm | DPD(B) = 2 atm ⟹ ينتقل الماء من الخلية (B) إلى الخلية (A) لأن DPD(B) &lt; DPD(A).
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Layer 1.4: Absorption, Ascent of Sap & Transpiration -->
+                    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-500/25 overflow-hidden">
+                        <button onclick="toggleSection('u1-l4', this)" class="w-full p-4 text-right flex items-center justify-between hover:bg-emerald-900/40 transition">
+                            <span class="font-bold text-base sm:text-lg text-emerald-200 flex items-center gap-2" data-editable="true">
+                                <span class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-xs font-mono">1.4</span>
+                                امتصاص الماء، صعود العصارة والنتح (<span class="en-term">Absorption, Ascent of Sap & Transpiration</span>)
+                            </span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-emerald-400 transition-transform duration-300 chevron-icon"></i>
+                        </button>
+                        <div id="u1-l4" class="layer-content">
+                            <div class="layer-inner p-5 pt-2 space-y-5 border-t border-emerald-500/15">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 space-y-2">
+                                        <h4 class="font-bold text-cyan-300">مسارات انتقال الماء بالجذر</h4>
+                                        <ul class="text-xs text-emerald-100/90 space-y-1.5 list-disc list-inside" data-editable="true">
+                                            <li><strong>المسار الأبـوبلاستي (<span class="en-term">Apoplast</span>):</strong> عبر الجدر الخلوية والمسافات البينية (غير حي)، ويتوقف عند شريط كاسباري (<span class="en-term">Casparian Strip</span>) في الإندودرمس ليمر عبر خلايا المرور (<span class="en-term">Passage Cells</span>).</li>
+                                            <li><strong>المسار السيمبلاستي (<span class="en-term">Symplast</span>):</strong> عبر السيتوبلازم وخيوط البلازموديزما (<span class="en-term">Plasmodesmata</span>).</li>
+                                            <li><strong>الامتصاص السلبي vs النشط:</strong> السلبي يعتمد على شد النتح (<span class="en-term">Transpiration Pull</span>)، والنشط يستهلك طاقة <span class="en-term">ATP</span> ويولد الضغط الجذري (<span class="en-term">Root Pressure</span>).</li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 space-y-2">
+                                        <h4 class="font-bold text-emerald-300">نظريات صعود العصارة (<span class="en-term">Ascent of Sap</span>)</h4>
+                                        <ul class="text-xs text-emerald-100/90 space-y-1.5 list-disc list-inside" data-editable="true">
+                                            <li><strong>النظريات الحيوية:</strong> جودليوسكي وبوز (<span class="en-term">Vital Theories</span>).</li>
+                                            <li><strong>نظرية الضغط الجذري:</strong> لا يتعدى 2 ضغط جوي، ويظهر أثره في ظاهرتي <strong>الإدماع (<span class="en-term">Guttation</span>)</strong> عبر الثغور المائية (<span class="en-term">Hydathodes</span>) و<strong>النزف (<span class="en-term">Bleeding</span>)</strong>.</li>
+                                            <li><strong>نظرية التماسك والتلاصق وشد النتح (<span class="en-term">Dixon & Joly</span>):</strong> النظرية الأكثر قبولاً؛ تبخر الماء من الأوراق يخلق شداً يسحب عمود الماء المتماسك في الخشب لارتفاع 400 قدم.</li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 space-y-2">
+                                        <h4 class="font-bold text-amber-300">آليات فتح وغلق الثغور (<span class="en-term">Stomatal Mechanism</span>)</h4>
+                                        <ul class="text-xs text-emerald-100/90 space-y-1.5 list-disc list-inside" data-editable="true">
+                                            <li><strong>النتح الثغري (<span class="en-term">Stomatal</span>):</strong> يمثل 80–90% من الماء المفقود.</li>
+                                            <li><strong>نظريات الفتح والغلق:</strong> (1) البناء الضوئي في الخلايا الحارسة، (2) تحول النشا إلى سكر (<span class="en-term">pH 7</span> نهاراً / <span class="en-term">pH 5</span> ليلاً)، (3) أيض الجليكولات، (4) <strong>مضخة أيونات البوتاسيوم النشطة (<span class="en-term">Active K⁺ Pump</span>)</strong>: دخول <span class="en-term">K⁺</span> و <span class="en-term">Cl⁻</span> وتكون مالات البوتاسيوم مما يخفض الجهد المائي ويدخل الماء فتنتفخ الخلايا الحارسة. هرمون <span class="en-term">ABA</span> يغلق الثغور عند الجفاف.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- UNIT II: PRACTICAL WATER RELATIONS LAB (العملي - تجارب العلاقات المائية) -->
+        <!-- ===================================================================== -->
+        <section id="unit-2" class="bio-glass rounded-3xl overflow-hidden border-r-4 border-r-emerald-400">
+            <button onclick="toggleSection('unit-2-body', this)" class="w-full p-6 text-right flex items-center justify-between hover:bg-emerald-900/30 transition">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+                        <i data-lucide="flask-conical" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Unit II • Practical Manual</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/30">8 تجارب عملية مصورة ومشروحة</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5" data-editable="true">
+                            الوحدة الثانية: التجارب العملية لفسيولوجيا العلاقات المائية (<span class="en-term">Practical Water Relations Lab</span>)
+                        </h2>
+                    </div>
+                </div>
+                <i data-lucide="chevron-down" class="w-6 h-6 text-emerald-300 transition-transform duration-300 chevron-icon"></i>
+            </button>
+
+            <div id="unit-2-body" class="layer-content open">
+                <div class="layer-inner p-6 pt-0 space-y-6 border-t border-emerald-500/20">
+                    <p class="text-xs sm:text-sm text-emerald-200/85 pt-3" data-editable="true">
+                        جميع تجارب كراسة العملي مشروحة بالرسوم التوضيحية التفاعلية، الخطوات (<span class="en-term">Procedures</span>)، المشاهدات (<span class="en-term">Observations</span>)، والتعليق العلمي (<span class="en-term">Comment</span>).
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        
+                        <!-- Experiment 1: Imbibition Rate -->
+                        <div class="rounded-2xl bg-emerald-950/70 border border-emerald-500/25 p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold">تجربة 1.1 – 1.3</span>
+                                <span class="text-xs font-mono text-cyan-300">Imbibition Experiments</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-white" data-editable="true">دراسة معدل التشرب (نوع المادة المتشربة، الحرارة، وتركيز الملح)</h3>
+                            
+                            <!-- Illustrated SVG Diagram -->
+                            <svg viewBox="0 0 400 135" class="w-full h-auto rounded-xl bg-emerald-900/40 p-2 border border-emerald-500/20">
+                                <!-- Beaker 1: Gelatin -->
+                                <rect x="25" y="30" width="80" height="80" rx="6" fill="none" stroke="#34d399" stroke-width="2"/>
+                                <rect x="27" y="55" width="76" height="53" fill="#06b6d4" opacity="0.35"/>
+                                <circle cx="65" cy="85" r="20" fill="#f59e0b" opacity="0.85"/>
+                                <text x="65" y="88" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">جيلاتين (أعلى)</text>
+                                <text x="65" y="125" text-anchor="middle" fill="#a7f3d0" font-size="10">بروتين غروي</text>
+
+                                <!-- Beaker 2: Seeds -->
+                                <rect x="160" y="30" width="80" height="80" rx="6" fill="none" stroke="#34d399" stroke-width="2"/>
+                                <rect x="162" y="55" width="76" height="53" fill="#06b6d4" opacity="0.35"/>
+                                <ellipse cx="188" cy="88" rx="10" ry="7" fill="#d97706"/>
+                                <ellipse cx="212" cy="88" rx="10" ry="7" fill="#d97706"/>
+                                <text x="200" y="125" text-anchor="middle" fill="#a7f3d0" font-size="10">بذور جافة (متوسط)</text>
+
+                                <!-- Beaker 3: Wood -->
+                                <rect x="295" y="30" width="80" height="80" rx="6" fill="none" stroke="#34d399" stroke-width="2"/>
+                                <rect x="297" y="55" width="76" height="53" fill="#06b6d4" opacity="0.35"/>
+                                <rect x="315" y="78" width="40" height="18" rx="2" fill="#92400e"/>
+                                <text x="335" y="125" text-anchor="middle" fill="#a7f3d0" font-size="10">خشب (سليلوز - أقل)</text>
+                            </svg>
+
+                            <div class="formula-box p-2 rounded-lg text-xs text-cyan-200 text-center">
+                                % Increase = [(Final Weight - Initial Weight) / Initial Weight] × 100
+                            </div>
+                            <p class="text-xs text-emerald-100/90 leading-relaxed" data-editable="true">
+                                <strong>التعليق (<span class="en-term">Comment</span>):</strong> يزداد معدل التشرب بزيادة الحرارة (حتى حد معين) ويقل بزيادة تركيز الملح (<span class="en-term">0.1 - 0.5 M NaCl</span>) لانخفاض الجهد المائي للوسط الخارجي. الجيلاتين (بروتين) يتشرب أسرع من البذور ثم الخشب.
+                            </p>
+                        </div>
+
+                        <!-- Experiment 2: Potato Osmoscope -->
+                        <div class="rounded-2xl bg-emerald-950/70 border border-emerald-500/25 p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 text-xs font-bold">تجربة 2.1</span>
+                                <span class="text-xs font-mono text-cyan-300">Potato Osmoscope</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-white" data-editable="true">إثبات الأسموزية باستخدام أسموسكوب البطاطس (<span class="en-term">Potato Osmoscope</span>)</h3>
+                            
+                            <!-- Illustrated SVG Diagram of the 3 Potato Cubes -->
+                            <svg viewBox="0 0 400 140" class="w-full h-auto rounded-xl bg-emerald-900/40 p-2 border border-emerald-500/20">
+                                <!-- Setup 1: Conc NaCl outside / Conc NaCl inside -->
+                                <rect x="20" y="25" width="95" height="90" rx="5" fill="none" stroke="#94a3b8" stroke-width="2"/>
+                                <rect x="22" y="55" width="91" height="58" fill="#f59e0b" opacity="0.25"/>
+                                <path d="M 42 45 L 42 105 L 92 105 L 92 45 L 78 45 L 78 85 L 56 85 L 56 45 Z" fill="#fde047" opacity="0.85"/>
+                                <rect x="57" y="65" width="20" height="19" fill="#f59e0b" opacity="0.7"/>
+                                <text x="67" y="130" text-anchor="middle" fill="#fde68a" font-size="9">1: ملح/ملح (ثبات)</text>
+
+                                <!-- Setup 2: Distilled Water outside / Conc NaCl inside -->
+                                <rect x="152" y="25" width="95" height="90" rx="5" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                                <rect x="154" y="55" width="91" height="58" fill="#06b6d4" opacity="0.35"/>
+                                <path d="M 174 45 L 174 105 L 224 105 L 224 45 L 210 45 L 210 85 L 188 85 L 188 45 Z" fill="#fde047" opacity="0.95"/>
+                                <rect x="189" y="50" width="20" height="34" fill="#38bdf8"/>
+                                <text x="199" y="40" text-anchor="middle" fill="#22d3ee" font-size="9" font-weight="bold">▲ ارتفع السائل!</text>
+                                <text x="199" y="130" text-anchor="middle" fill="#67e8f9" font-size="9">2: ماء مقطر/ملح</text>
+
+                                <!-- Setup 3: Distilled Water / Distilled Water -->
+                                <rect x="284" y="25" width="95" height="90" rx="5" fill="none" stroke="#34d399" stroke-width="2"/>
+                                <rect x="286" y="55" width="91" height="58" fill="#06b6d4" opacity="0.35"/>
+                                <path d="M 306 45 L 306 105 L 356 105 L 356 45 L 342 45 L 342 85 L 320 85 L 320 45 Z" fill="#fde047" opacity="0.85"/>
+                                <rect x="321" y="65" width="20" height="19" fill="#06b6d4" opacity="0.7"/>
+                                <text x="331" y="130" text-anchor="middle" fill="#a7f3d0" font-size="9">3: ماء/ماء (تجربة ضابطة)</text>
+                            </svg>
+
+                            <p class="text-xs text-emerald-100/90 leading-relaxed" data-editable="true">
+                                <strong>المشاهدة والتعليق:</strong> في الكأس رقم (2)، يرتفع مستوى المحلول داخل تجويف البطاطس وتنتفخ خلاياها لانتقال الماء المقطر (جهد مائي مرتفع) عبر خلايا البطاطس الحية (كغشاء شبه منفذ) إلى محلول الملح المركز بالداخل بالأسموزية.
+                            </p>
+                        </div>
+
+                        <!-- Experiment 3: Tissue Tension (Ricinus Petiole) -->
+                        <div class="rounded-2xl bg-emerald-950/70 border border-emerald-500/25 p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-1 rounded-lg bg-teal-500/20 text-teal-300 text-xs font-bold">تجربة 2.2</span>
+                                <span class="text-xs font-mono text-cyan-300">Tissue Tension (Ricinus)</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-white" data-editable="true">الأسموزية وتوتر الأنسجة في عنق ورقة الخروع (<span class="en-term">Ricinus Petiole</span>)</h3>
+                            
+                            <svg viewBox="0 0 400 130" class="w-full h-auto rounded-xl bg-emerald-900/40 p-2 border border-emerald-500/20">
+                                <!-- Hypotonic: Strong outward curve -->
+                                <path d="M 55 25 Q 95 65 55 105" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round"/>
+                                <text x="65" y="122" text-anchor="middle" fill="#6ee7b7" font-size="9.5">Hypotonic (يزداد التقوس)</text>
+                                
+                                <!-- Isotonic: Same curvature -->
+                                <path d="M 190 25 Q 210 65 190 105" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/>
+                                <text x="200" y="122" text-anchor="middle" fill="#7dd3fc" font-size="9.5">Isotonic (ثبات التقوس)</text>
+
+                                <!-- Hypertonic: Straightens or curves inward -->
+                                <path d="M 335 25 Q 320 65 335 105" fill="none" stroke="#f59e0b" stroke-width="8" stroke-linecap="round"/>
+                                <text x="330" y="122" text-anchor="middle" fill="#fcd34d" font-size="9.5">Hypertonic (ينفرد/ينعكس)</text>
+                            </svg>
+
+                            <p class="text-xs text-emerald-100/90 leading-relaxed" data-editable="true">
+                                <strong>التفسير العلمي:</strong> خلايا النخاع الداخلية (<span class="en-term">Pith</span>) برنشيمية رقيقة الجدران تتمدد وتنكمش بسهولة مقارنة بالبشرة الخارجية المغطاة بالكيوتين. في المحلول منخفض التركيز (<span class="en-term">Hypotonic</span>) تتشرب خلايا النخاع الماء وتنتفخ فيزداد تقوس الشريحة للخارج، وفي <span class="en-term">Hypertonic</span> تفقد الماء وتنكمش.
+                            </p>
+                        </div>
+
+                        <!-- Experiment 4 & 5: Thistle Funnel & Weight Method OP -->
+                        <div class="rounded-2xl bg-emerald-950/70 border border-emerald-500/25 p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold">تجربة 2.3 & 2.4</span>
+                                <span class="text-xs font-mono text-cyan-300">Thistle Funnel & OP Weight Method</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-white" data-editable="true">القمع ذو الرأس المسطح وتقدير الضغط الأسموزي بطريقة الوزن</h3>
+                            
+                            <svg viewBox="0 0 400 130" class="w-full h-auto rounded-xl bg-emerald-900/40 p-2 border border-emerald-500/20">
+                                <!-- Beaker -->
+                                <rect x="40" y="45" width="90" height="75" rx="4" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                                <rect x="42" y="65" width="86" height="53" fill="#06b6d4" opacity="0.3"/>
+                                <!-- Thistle Funnel -->
+                                <rect x="81" y="10" width="8" height="75" fill="#f59e0b" opacity="0.85"/>
+                                <polygon points="65,98 105,98 89,82 81,82" fill="#f59e0b" opacity="0.85"/>
+                                <line x1="65" y1="98" x2="105" y2="98" stroke="#ef4444" stroke-width="3" stroke-dasharray="3 2"/>
+                                <text x="145" y="25" fill="#fcd34d" font-size="9.5">Final Level (ارتفاع المحلول)</text>
+                                <text x="145" y="55" fill="#94a3b8" font-size="9">Initial Level (المستوى الابتدائي)</text>
+                                <text x="145" y="102" fill="#fca5a5" font-size="9">غشاء بارشمين / سيلوفان</text>
+                            </svg>
+
+                            <div class="formula-box p-2 rounded-lg text-xs text-emerald-300">
+                                O.P. = (22.4 × M × T°K) / 273  &nbsp;|&nbsp;  O.P. = C × R × T
+                            </div>
+                            <p class="text-xs text-emerald-100/90 leading-relaxed" data-editable="true">
+                                في طريقة الوزن (<span class="en-term">Weight Method</span>)، نحدد من المنحنى التركيز المولاري (<span class="en-term">M</span>) الذي لا يحدث عنده تغير في وزن أسطوانات البطاطس (التركيز المتعادل <span class="en-term">Isotonic</span>)، ثم نعوض في القانون لحساب الضغط الأسموزي بالضغط الجوي (<span class="en-term">atm</span>).
+                            </p>
+                        </div>
+
+                        <!-- Experiment 6 & 7: Spirogyra Plasmolysis & Ascent of Sap (Eosine) -->
+                        <div class="rounded-2xl bg-emerald-950/70 border border-emerald-500/25 p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">تجربة 2.5 & 3.1</span>
+                                <span class="text-xs font-mono text-cyan-300">Spirogyra & Eosine Xylem</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-white" data-editable="true">بلزمة طحلب الإسبيروجيرا وصعود العصارة بصبغة الإيوسين (<span class="en-term">Eosine</span>)</h3>
+                            
+                            <svg viewBox="0 0 400 130" class="w-full h-auto rounded-xl bg-emerald-900/40 p-2 border border-emerald-500/20">
+                                <!-- Spirogyra Plasmolysed Cell -->
+                                <rect x="20" y="25" width="160" height="75" rx="6" fill="none" stroke="#10b981" stroke-width="3"/>
+                                <ellipse cx="100" cy="62" rx="48" ry="26" fill="#059669" stroke="#fbbf24" stroke-width="2"/>
+                                <path d="M 60 55 Q 80 42 100 62 T 140 55" fill="none" stroke="#a7f3d0" stroke-width="3"/>
+                                <text x="100" y="116" text-anchor="middle" fill="#6ee7b7" font-size="9.5">انكماش البروتوبلاست (Spirogyra)</text>
+
+                                <!-- Stem Cross Section with Red Stained Xylem -->
+                                <circle cx="300" cy="62" r="40" fill="#064e3b" stroke="#34d399" stroke-width="2.5"/>
+                                <circle cx="300" cy="36" r="6" fill="#f43f5e"/>
+                                <circle cx="326" cy="62" r="6" fill="#f43f5e"/>
+                                <circle cx="300" cy="88" r="6" fill="#f43f5e"/>
+                                <circle cx="274" cy="62" r="6" fill="#f43f5e"/>
+                                <text x="300" y="116" text-anchor="middle" fill="#fda4af" font-size="9.5">اصطباغ أوعية الخشب بالأحمر</text>
+                            </svg>
+
+                            <p class="text-xs text-emerald-100/90 leading-relaxed" data-editable="true">
+                                <strong>النتيجة:</strong> (1) يسهل رؤية البلزمة في خيوط <span class="en-term">Spirogyra</span> لوجود البلاستيدة الخضراء الحلزونية الملونة، وتزول البلزمة (<span class="en-term">Deplasmolysis</span>) عند نقلها للماء النقي. (2) في تجربة صعود العصارة، تتلون أوعية وقصيبات الخشب (<span class="en-term">Xylem vessels & tracheids</span>) فقط باللون الأحمر لصبغة الإيوسين.
+                            </p>
+                        </div>
+
+                        <!-- Experiment 8: CoCl2 Paper & Potometer -->
+                        <div class="rounded-2xl bg-emerald-950/70 border border-emerald-500/25 p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-bold">تجربة 4.1 – 4.3</span>
+                                <span class="text-xs font-mono text-cyan-300">CoCl₂ Method & Potometer</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-white" data-editable="true">مقارنة النتح بورق كلوريد الكوبلت (<span class="en-term">CoCl₂</span>) وجهاز البوتوميتر</h3>
+                            
+                            <svg viewBox="0 0 400 130" class="w-full h-auto rounded-xl bg-emerald-900/40 p-2 border border-emerald-500/20">
+                                <!-- Blue Anhydrous CoCl2 -->
+                                <rect x="25" y="30" width="75" height="45" rx="6" fill="#2563eb" stroke="#93c5fd" stroke-width="2"/>
+                                <text x="62" y="56" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">ورقة جافة (أزرق)</text>
+                                <text x="62" y="92" text-anchor="middle" fill="#93c5fd" font-size="9">Unhydrated CoCl₂</text>
+
+                                <text x="128" y="57" text-anchor="middle" fill="#fbbf24" font-size="16" font-weight="bold">⟹</text>
+                                <text x="128" y="72" text-anchor="middle" fill="#fde68a" font-size="8">+ بخار ماء</text>
+
+                                <!-- Pink Hydrated CoCl2 -->
+                                <rect x="155" y="30" width="75" height="45" rx="6" fill="#ec4899" stroke="#fbcfe8" stroke-width="2"/>
+                                <text x="192" y="56" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">ورقة رطبة (وردي)</text>
+                                <text x="192" y="92" text-anchor="middle" fill="#f9a8d4" font-size="9">Hydrated CoCl₂</text>
+
+                                <!-- Potometer Tube -->
+                                <path d="M 270 35 L 270 95 L 375 95" fill="none" stroke="#34d399" stroke-width="6" stroke-linecap="round"/>
+                                <circle cx="335" cy="95" r="4" fill="#ef4444"/>
+                                <text x="325" y="78" text-anchor="middle" fill="#6ee7b7" font-size="9">فقاعة هواء البوتوميتر</text>
+                                <text x="325" y="114" text-anchor="middle" fill="#a7f3d0" font-size="8.5">الامتصاص = (a - b) | النتح = (W1 - W2)</text>
+                            </svg>
+
+                            <p class="text-xs text-emerald-100/90 leading-relaxed" data-editable="true">
+                                <strong>النتيجة:</strong> يتحول لون ورق كلوريد الكوبلت (<span class="en-term">3% CoCl₂</span>) من <strong>الأزرق</strong> إلى <strong>الوردي</strong> أسرع على السطح السفلي للورقة ذات الفلقتين لكثرة الثغور عليه. وفي البوتوميتر نقيس معدل الامتصاص من حركة الماء في الأنبوبة الشعرية (<span class="en-term">a → b</span>) ومعدل النتح من النقص في الوزن (<span class="en-term">W₁ - W₂</span>).
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- UNIT III: CELL BIOLOGY - MOLECULAR APPROACH (بيولوجيا الخلية) -->
+        <!-- ===================================================================== -->
+        <section id="unit-3" class="bio-glass rounded-3xl overflow-hidden border-r-4 border-r-amber-400">
+            <button onclick="toggleSection('unit-3-body', this)" class="w-full p-6 text-right flex items-center justify-between hover:bg-emerald-900/30 transition">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+                        <i data-lucide="dna" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Unit III • أ.د. هناء ياسين</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/30">4 فصول جزيئية تفاعلية</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5" data-editable="true">
+                            الوحدة الثالثة: بيولوجيا الخلية - المنهج الجزيئي (<span class="en-term">Cell Biology - Molecular Approach</span>)
+                        </h2>
+                    </div>
+                </div>
+                <i data-lucide="chevron-down" class="w-6 h-6 text-amber-300 transition-transform duration-300 chevron-icon"></i>
+            </button>
+
+            <div id="unit-3-body" class="layer-content open">
+                <div class="layer-inner p-6 pt-0 space-y-4 border-t border-emerald-500/20">
+
+                    <!-- Chapter 1: The Cell & Its Components -->
+                    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-500/25 overflow-hidden">
+                        <button onclick="toggleSection('u3-c1', this)" class="w-full p-4 text-right flex items-center justify-between hover:bg-emerald-900/40 transition">
+                            <span class="font-bold text-base sm:text-lg text-amber-200 flex items-center gap-2" data-editable="true">
+                                <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs font-mono">Ch.1</span>
+                                الخلية ومكوناتها: بدائيات وحقيقيات النواة والجسيمات اللاحلوية (<span class="en-term">Prokaryotes, Eukaryotes & Viruses</span>)
+                            </span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-amber-400 transition-transform duration-300 chevron-icon"></i>
+                        </button>
+                        <div id="u3-c1" class="layer-content">
+                            <div class="layer-inner p-5 pt-2 space-y-4 border-t border-emerald-500/15">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-xs sm:text-sm text-right border-collapse">
+                                        <thead>
+                                            <tr class="bg-emerald-900/70 text-cyan-300 border-b border-emerald-500/30">
+                                                <th class="p-3">وجه المقارنة (<span class="en-term">Property</span>)</th>
+                                                <th class="p-3">بدائيات النواة (<span class="en-term">Prokaryotes</span>)</th>
+                                                <th class="p-3">حقيقيات النواة (<span class="en-term">Eukaryotes</span>)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-emerald-500/20 text-emerald-100/90" data-editable="true">
+                                            <tr>
+                                                <td class="p-2.5 font-bold text-emerald-300">النواة والمادة الوراثية</td>
+                                                <td class="p-2.5">منطقة نووية (<span class="en-term">Nucleoid</span>) بدون غشاء نووي؛ <span class="en-term">DNA</span> حلقي عارٍ من الهيستونات + بلازميدات (<span class="en-term">Plasmids</span>).</td>
+                                                <td class="p-2.5">نواة حقيقية محاطة بغلاف نووي مزدوج؛ كروموسومات خطية مرتبطة ببروتينات الهيستون.</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-2.5 font-bold text-emerald-300">العضيات الغشائية</td>
+                                                <td class="p-2.5">غائبة (يوجد <span class="en-term">Mesosomes</span> للتنفس و <span class="en-term">Lamellae</span> في البكتيريا الخضراء المزرقة).</td>
+                                                <td class="p-2.5">موجودة (ميتوكوندريا، بلاستيدات، شبكة إندوبلازمية، أجسام جولجي، فجوات).</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-2.5 font-bold text-emerald-300">الريبوسومات (<span class="en-term">Ribosomes</span>)</td>
+                                                <td class="p-2.5">صغيرة الحجم <span class="en-term">70S</span> (تتكون من <span class="en-term">50S + 30S</span>).</td>
+                                                <td class="p-2.5">كبيرة الحجم <span class="en-term">80S</span> (في السيتوبلازم) و <span class="en-term">70S</span> داخل الميتوكوندريا والبلاستيدات.</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-2.5 font-bold text-emerald-300">الجدار الخلوي والانقسام</td>
+                                                <td class="p-2.5">ببتيدوجليكان (<span class="en-term">Peptidoglycan</span>)، ما عدا <span class="en-term">Mycoplasma</span>؛ انقسام ثنائي (<span class="en-term">Binary Fission</span>).</td>
+                                                <td class="p-2.5">سليلوز في النبات وكيتين في الفطريات؛ انقسام ميتوزي وميوزي (<span class="en-term">Mitosis & Meiosis</span>).</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                                    <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30">
+                                        <strong class="text-rose-300 block mb-1">الفيروسات (<span class="en-term">Viruses</span>):</strong>
+                                        طفيليات إجبارية داخل الخلايا، تتكون من لب حمض نووي (<span class="en-term">DNA</span> أو <span class="en-term">RNA</span>) محاط بغلاف بروتيني (<span class="en-term">Capsid</span>) وأحياناً غلاف دهني (<span class="en-term">Envelope</span>).
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-amber-950/40 border border-amber-500/30">
+                                        <strong class="text-amber-300 block mb-1">الفيرويدات (<span class="en-term">Viroids</span>):</strong>
+                                        جزيئات <span class="en-term">RNA</span> حلقية صغيرة مفردة الشريط بدون غلاف بروتيني، تصيب المحاصيل النباتية كالبطاطس والطماطم.
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-purple-950/40 border border-purple-500/30">
+                                        <strong class="text-purple-300 block mb-1">البريونات (<span class="en-term">Prions</span>):</strong>
+                                        بروتينات معدية خالية من الأحماض النووية، تسبب اعتلال الدماغ الإسفنجي مثل جنون البقر (<span class="en-term">Mad Cow Disease</span>).
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chapter 2: Composition of Cells (Biomolecules) -->
+                    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-500/25 overflow-hidden">
+                        <button onclick="toggleSection('u3-c2', this)" class="w-full p-4 text-right flex items-center justify-between hover:bg-emerald-900/40 transition">
+                            <span class="font-bold text-base sm:text-lg text-amber-200 flex items-center gap-2" data-editable="true">
+                                <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs font-mono">Ch.2</span>
+                                التركيب الكيميائي للخلية: البروتينات، الدهون، والكربوهيدرات (<span class="en-term">Biomolecules</span>)
+                            </span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-amber-400 transition-transform duration-300 chevron-icon"></i>
+                        </button>
+                        <div id="u3-c2" class="layer-content">
+                            <div class="layer-inner p-5 pt-2 space-y-4 border-t border-emerald-500/15">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 space-y-2">
+                                        <h4 class="font-bold text-cyan-300 text-sm">1. البروتينات (<span class="en-term">Proteins</span>)</h4>
+                                        <p class="text-emerald-100/90 leading-relaxed" data-editable="true">
+                                            بوليمرات من 20 حمضاً أمينياً (<span class="en-term">α-amino acids</span>) مرتبطة بروابط ببتيدية (<span class="en-term">Peptide bonds</span>).<br>
+                                            <strong>مستويات التركيب الأربعة:</strong><br>
+                                            • <strong>الأولي (<span class="en-term">Primary</span>):</strong> التسلسل الخطي للأحماض الأمينية.<br>
+                                            • <strong>الثانوي (<span class="en-term">Secondary</span>):</strong> حلزون ألفا (<span class="en-term">α-helix</span>) والصفائح المطوية بيتا (<span class="en-term">β-pleated sheet</span>) بروابط هيدروجينية.<br>
+                                            • <strong>الثالثي (<span class="en-term">Tertiary</span>):</strong> الالتفاف ثلاثي الأبعاد المثبت بروابط ثنائية الكبريتيد (<span class="en-term">-S-S-</span>) وأيونية وهيدروفوبية.<br>
+                                            • <strong>الرباعي (<span class="en-term">Quaternary</span>):</strong> تجمع عدة تحت وحدات مثل الهيموجلوبين (<span class="en-term">α₂β₂</span>).
+                                        </p>
+                                    </div>
+
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 space-y-2">
+                                        <h4 class="font-bold text-amber-300 text-sm">2. الدهون (<span class="en-term">Lipids</span>)</h4>
+                                        <p class="text-emerald-100/90 leading-relaxed" data-editable="true">
+                                            مركبات كارهة للماء تذوب في المذيبات غير القطبية:<br>
+                                            • <strong>بسيطة (<span class="en-term">Simple</span>):</strong> الجليسريدات الثلاثية (<span class="en-term">Triglycerides</span>) والشموع. الأحماض الدهنية غير المشبعة تحتوي على رابطة مزدوجة <span class="en-term">cis</span> تسبب انثناء (<span class="en-term">Kink</span>) يزيد سيولة الأغشية.<br>
+                                            • <strong>مركبة (<span class="en-term">Compound</span>):</strong> الفوسفوليبيدات (<span class="en-term">Phospholipids</span>: مثل الليسيثين والسيفالين) وهي جزيئات مزدوجة الألفة (<span class="en-term">Amphipathic</span>) تكون المذيلات (<span class="en-term">Micelles</span>) والطبقة المزدوجة.<br>
+                                            • <strong>الستيرويدات (<span class="en-term">Steroids</span>):</strong> 4 حلقات مدمجة، مثل الكوليسترول في الحيوان والستيجماستيرول في النبات.
+                                        </p>
+                                    </div>
+
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 space-y-2">
+                                        <h4 class="font-bold text-emerald-300 text-sm">3. الكربوهيدرات (<span class="en-term">Carbohydrates</span>)</h4>
+                                        <p class="text-emerald-100/90 leading-relaxed" data-editable="true">
+                                            صيغتها العامة <span class="en-term">(CH₂O)n</span>:<br>
+                                            • <strong>أحادية (<span class="en-term">Monosaccharides</span>):</strong> حلقات خماسية (<span class="en-term">Furanose</span>) أو سداسية (<span class="en-term">Pyranose</span>) بصورتي <span class="en-term">α</span> و <span class="en-term">β</span>.<br>
+                                            • <strong>ثنائية (<span class="en-term">Disaccharides</span>):</strong> ترتبط برابطة جليكوسيدية (<span class="en-term">Glycosidic bond</span>) مثل السكروز والمالتوز.<br>
+                                            • <strong>عديدة (<span class="en-term">Polysaccharides</span>):</strong> تخزينية مثل النشا (<span class="en-term">Amylose α-1,4</span> و <span class="en-term">Amylopectin α-1,6</span>) والجليكوجين؛ وتركيبية مثل السليلوز (<span class="en-term">β-1,4</span>) والكيتين والهيميسليلوز والبكتين.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chapter 3: Plasma Membrane, Transport & Cell Wall -->
+                    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-500/25 overflow-hidden">
+                        <button onclick="toggleSection('u3-c3', this)" class="w-full p-4 text-right flex items-center justify-between hover:bg-emerald-900/40 transition">
+                            <span class="font-bold text-base sm:text-lg text-amber-200 flex items-center gap-2" data-editable="true">
+                                <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs font-mono">Ch.3</span>
+                                الغشاء البلازمي، النقل الغشائي، والجدار الخلوي (<span class="en-term">Fluid Mosaic Model & Transport</span>)
+                            </span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-amber-400 transition-transform duration-300 chevron-icon"></i>
+                        </button>
+                        <div id="u3-c3" class="layer-content">
+                            <div class="layer-inner p-5 pt-2 space-y-4 border-t border-emerald-500/15">
+                                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                                    <!-- Annotated SVG of Fluid Mosaic Model & Na+/K+ Pump -->
+                                    <div class="lg:col-span-6 p-3 rounded-xl bg-emerald-900/30 border border-emerald-500/20">
+                                        <h4 class="font-bold text-cyan-300 text-xs mb-2">نموذج الفسيفساء السائل ومضخة الصوديوم والبوتاسيوم (<span class="en-term">Fluid Mosaic & Na⁺/K⁺ Pump</span>)</h4>
+                                        <svg viewBox="0 0 420 175" class="w-full h-auto rounded-lg bg-emerald-950 p-2">
+                                            <!-- Top Phospholipid Heads -->
+                                            <g fill="#06b6d4">
+                                                <circle cx="30" cy="50" r="8"/><circle cx="48" cy="50" r="8"/><circle cx="66" cy="50" r="8"/>
+                                                <circle cx="84" cy="50" r="8"/><circle cx="102" cy="50" r="8"/><circle cx="180" cy="50" r="8"/>
+                                                <circle cx="198" cy="50" r="8"/><circle cx="216" cy="50" r="8"/><circle cx="234" cy="50" r="8"/>
+                                                <circle cx="320" cy="50" r="8"/><circle cx="338" cy="50" r="8"/><circle cx="356" cy="50" r="8"/>
+                                                <circle cx="374" cy="50" r="8"/><circle cx="392" cy="50" r="8"/>
+                                            </g>
+                                            <!-- Hydrophobic Tails -->
+                                            <g stroke="#fde047" stroke-width="1.5">
+                                                <line x1="28" y1="58" x2="28" y2="112"/><line x1="32" y1="58" x2="32" y2="112"/>
+                                                <line x1="46" y1="58" x2="46" y2="112"/><line x1="50" y1="58" x2="50" y2="112"/>
+                                                <line x1="64" y1="58" x2="64" y2="112"/><line x1="68" y1="58" x2="68" y2="112"/>
+                                                <line x1="82" y1="58" x2="82" y2="112"/><line x1="86" y1="58" x2="86" y2="112"/>
+                                                <line x1="100" y1="58" x2="100" y2="112"/><line x1="104" y1="58" x2="104" y2="112"/>
+                                                <line x1="178" y1="58" x2="178" y2="112"/><line x1="182" y1="58" x2="182" y2="112"/>
+                                                <line x1="196" y1="58" x2="196" y2="112"/><line x1="200" y1="58" x2="200" y2="112"/>
+                                                <line x1="214" y1="58" x2="214" y2="112"/><line x1="218" y1="58" x2="218" y2="112"/>
+                                                <line x1="232" y1="58" x2="232" y2="112"/><line x1="236" y1="58" x2="236" y2="112"/>
+                                                <line x1="318" y1="58" x2="318" y2="112"/><line x1="322" y1="58" x2="322" y2="112"/>
+                                                <line x1="336" y1="58" x2="336" y2="112"/><line x1="340" y1="58" x2="340" y2="112"/>
+                                                <line x1="354" y1="58" x2="354" y2="112"/><line x1="358" y1="58" x2="358" y2="112"/>
+                                                <line x1="372" y1="58" x2="372" y2="112"/><line x1="376" y1="58" x2="376" y2="112"/>
+                                                <line x1="390" y1="58" x2="390" y2="112"/><line x1="394" y1="58" x2="394" y2="112"/>
+                                            </g>
+                                            <!-- Bottom Phospholipid Heads -->
+                                            <g fill="#06b6d4">
+                                                <circle cx="30" cy="120" r="8"/><circle cx="48" cy="120" r="8"/><circle cx="66" cy="120" r="8"/>
+                                                <circle cx="84" cy="120" r="8"/><circle cx="102" cy="120" r="8"/><circle cx="180" cy="120" r="8"/>
+                                                <circle cx="198" cy="120" r="8"/><circle cx="216" cy="120" r="8"/><circle cx="234" cy="120" r="8"/>
+                                                <circle cx="320" cy="120" r="8"/><circle cx="338" cy="120" r="8"/><circle cx="356" cy="120" r="8"/>
+                                                <circle cx="374" cy="120" r="8"/><circle cx="392" cy="120" r="8"/>
+                                            </g>
+
+                                            <!-- Glycocalyx Sugar Chain -->
+                                            <polyline points="66,42 60,28 70,18 62,10" fill="none" stroke="#10b981" stroke-width="2.5"/>
+                                            <text x="78" y="22" fill="#6ee7b7" font-size="9">Glycocalyx</text>
+
+                                            <!-- Channel Protein (Aquaporin / Ion Channel) -->
+                                            <rect x="118" y="38" width="18" height="94" rx="8" fill="#8b5cf6"/>
+                                            <rect x="148" y="38" width="18" height="94" rx="8" fill="#8b5cf6"/>
+                                            <line x1="142" y1="22" x2="142" y2="145" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
+                                            <text x="142" y="162" text-anchor="middle" fill="#c4b5fd" font-size="9">Channel (Aquaporin)</text>
+
+                                            <!-- Na+/K+ ATPase Pump -->
+                                            <rect x="252" y="36" width="52" height="98" rx="14" fill="#f43f5e" opacity="0.9"/>
+                                            <text x="278" y="75" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">Na⁺/K⁺</text>
+                                            <text x="278" y="88" text-anchor="middle" fill="#fff" font-size="8.5">ATPase</text>
+                                            <text x="278" y="25" text-anchor="middle" fill="#fda4af" font-size="9">▲ 3 Na⁺ Out</text>
+                                            <text x="278" y="152" text-anchor="middle" fill="#6ee7b7" font-size="9">▼ 2 K⁺ In (ATP)</text>
+                                        </svg>
+                                    </div>
+
+                                    <div class="lg:col-span-6 space-y-2.5 text-xs text-emerald-100/90" data-editable="true">
+                                        <h4 class="font-bold text-amber-300 text-sm">آليات النقل عبر الغشاء البلازمي والجدر الخلوية</h4>
+                                        <p>• <strong>الانتشار البسيط (<span class="en-term">Simple Diffusion</span>):</strong> للغازات (<span class="en-term">O₂, CO₂</span>) والجزيئات الصغيرة غير القطبية دون بروتينات أو طاقة.</p>
+                                        <p>• <strong>الانتشار الميسر (<span class="en-term">Facilitated Diffusion</span>):</strong> عبر بروتينات القنوات (<span class="en-term">Channels</span> مثل <span class="en-term">Aquaporins</span> للماء و <span class="en-term">Porins</span>) أو البروتينات الحاملة (<span class="en-term">Carriers / Uniporters</span>) مع تدرج التركيز.</p>
+                                        <p>• <strong>النقل النشط الأولي (<span class="en-term">Primary Active Transport</span>):</strong> ضد التدرج باستهلاك <span class="en-term">ATP</span> مثل مضخة <span class="en-term">Na⁺/K⁺</span> (تطرد <span class="en-term">3 Na⁺</span> للخارج وتدخل <span class="en-term">2 K⁺</span> للداخل) ومضخات البروتون <span class="en-term">H⁺-ATPase</span>.</p>
+                                        <p>• <strong>النقل النشط الثانوي (<span class="en-term">Co-Transport</span>):</strong> يستغل تدرج <span class="en-term">Na⁺</span> أو <span class="en-term">H⁺</span> في نفس الاتجاه (<span class="en-term">Symport</span>) أو عكسه (<span class="en-term">Antiport</span>).</p>
+                                        <p>• <strong>الجدار الخلوي:</strong> البكتيريا موجبة الجرام (<span class="en-term">Gram+</span>) لها طبقة ببتيدوجليكان سميكة، والسالبة (<span class="en-term">Gram-</span>) لها طبقة رقيقة وغشاء خارجي به <span class="en-term">LPS</span>. الجدار النباتي يتكون من ألياف سليلوز دقيقة مطمورة في هيميسليلوز وبكتين، ويُدعّم الجدار الثانوي باللجنين (<span class="en-term">Lignin</span>).</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chapter 4: Plant Cell Organelles -->
+                    <div class="rounded-2xl bg-emerald-950/60 border border-emerald-500/25 overflow-hidden">
+                        <button onclick="toggleSection('u3-c4', this)" class="w-full p-4 text-right flex items-center justify-between hover:bg-emerald-900/40 transition">
+                            <span class="font-bold text-base sm:text-lg text-amber-200 flex items-center gap-2" data-editable="true">
+                                <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs font-mono">Ch.4</span>
+                                عضيات الخلية النباتية وتحويل الطاقة والهيكل الخلوي (<span class="en-term">Organelles, Photosynthesis & Cytoskeleton</span>)
+                            </span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-amber-400 transition-transform duration-300 chevron-icon"></i>
+                        </button>
+                        <div id="u3-c4" class="layer-content">
+                            <div class="layer-inner p-5 pt-2 space-y-4 border-t border-emerald-500/15">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 space-y-2">
+                                        <h4 class="font-bold text-rose-300 text-sm">الميتوكوندريا والتنفس الخلوي (<span class="en-term">Mitochondria & ATP Synthesis</span>)</h4>
+                                        <p class="text-emerald-100/90 leading-relaxed" data-editable="true">
+                                            • محاطة بغشائين: خارجي منفذ لوجود <span class="en-term">Porin</span>، وداخلي ملتف مكوناً الأعراف (<span class="en-term">Cristae</span>) غني بالكارديوليبين (<span class="en-term">Cardiolipin</span>) وتبرز منه الجسيمات الأولية (<span class="en-term">F₁ ATP Synthase</span>).<br>
+                                            • <strong>الحشوة (<span class="en-term">Matrix</span>):</strong> تحتوي على <span class="en-term">DNA</span> حلقي، ريبوسومات <span class="en-term">70S</span>، وإنزيمات <strong>دورة كربس (<span class="en-term">Citric Acid Cycle</span>)</strong> وأكسدة <span class="en-term">β</span> للأحماض الدهنية، وتنتج <span class="en-term">NADH</span> و <span class="en-term">FADH₂</span>.<br>
+                                            • <strong>سلسلة نقل الإلكترون والاقتران الكيميائي الأسموزي (<span class="en-term">Chemiosmotic Coupling</span>):</strong> ضخ البروتونات <span class="en-term">H⁺</span> يخلق تدرجاً كهروكيميائياً يولّد حوالي <strong>30 جزيء ATP</strong> لكل جزيء جلوكوز، والمستقبل النهائي للإلكترونات هو الأكسجين <span class="en-term">O₂</span> مكوناً <span class="en-term">H₂O</span>.
+                                        </p>
+                                    </div>
+
+                                    <div class="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/20 space-y-2">
+                                        <h4 class="font-bold text-emerald-300 text-sm">البلاستيدات الخضراء والبناء الضوئي (<span class="en-term">Chloroplasts & Photosynthesis</span>)</h4>
+                                        <p class="text-emerald-100/90 leading-relaxed" data-editable="true">
+                                            • <strong>التفاعلات الضوئية (<span class="en-term">Light Reactions</span>) في أغشية الثايلاكويد (<span class="en-term">Thylakoids / Grana</span>):</strong><br>
+                                            - <strong>الفسفرة الضوئية اللاحلقية (<span class="en-term">Non-cyclic / Z-Scheme</span>):</strong> تشمل <span class="en-term">PS II</span> و <span class="en-term">PS I</span>، يحدث تحلل ضوئي للماء (<span class="en-term">Photolysis</span>) وينطلق <span class="en-term">O₂</span> ويتكون <span class="en-term">ATP</span> و <span class="en-term">NADPH₂</span>.<br>
+                                            - <strong>الفسفرة الضوئية الحلقية (<span class="en-term">Cyclic</span>):</strong> تشمل <span class="en-term">PS I</span> فقط، لا ينطلق <span class="en-term">O₂</span> ولا يُختزل <span class="en-term">NADP⁺</span>، وتنتج <span class="en-term">ATP</span> فقط.<br>
+                                            • <strong>تثبيت الكربون (<span class="en-term">Calvin-Benson Cycle</span>) في الستروما (<span class="en-term">Stroma</span>):</strong> إنزيم <span class="en-term">RuBisCO</span> يثبت <span class="en-term">3 CO₂</span> على <span class="en-term">RuBP</span> لإنتاج <span class="en-term">G3P</span> باستهلاك <strong>9 ATP و 6 NADPH</strong>.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                                    <div class="p-3 rounded-xl bg-emerald-900/25 border border-emerald-500/20" data-editable="true">
+                                        <strong class="text-cyan-300 block mb-1">الجليوكسيسومات (<span class="en-term">Glyoxysomes</span>):</strong>
+                                        توجد في البذور الزيتية، وتحول الأحماض الدهنية إلى سكريات عبر <strong>دورة الجليوكسيلات (<span class="en-term">Glyoxylate Cycle</span>)</strong> بإنزيمي <span class="en-term">Isocitrate lyase</span> و <span class="en-term">Malate synthase</span>.
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-emerald-900/25 border border-emerald-500/20" data-editable="true">
+                                        <strong class="text-teal-300 block mb-1">البيروكسيسومات (<span class="en-term">Peroxisomes</span>):</strong>
+                                        تؤكسد الأحماض الدهنية وتنتج <span class="en-term">H₂O₂</span> السام ثم تحلله بإنزيم <strong>الكاتاليز (<span class="en-term">Catalase</span>)</strong> إلى ماء وأكسجين، وتشارك في التنفس الضوئي.
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-emerald-900/25 border border-emerald-500/20" data-editable="true">
+                                        <strong class="text-purple-300 block mb-1">الهيكل الخلوي (<span class="en-term">Cytoskeleton</span>):</strong>
+                                        1. خيوط دقيقة (<span class="en-term">Microfilaments - Actin, 7 nm</span>).<br>
+                                        2. خيوط وسطية (<span class="en-term">Intermediate Filaments, 8-10 nm</span>).<br>
+                                        3. أنيبيبات دقيقة (<span class="en-term">Microtubules - Tubulin α/β, 25 nm</span>).
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- UNIT IV: PRACTICAL CELL BIOLOGY (TEM) & COURSE SPECS -->
+        <!-- ===================================================================== -->
+        <section id="unit-4" class="bio-glass rounded-3xl overflow-hidden border-r-4 border-r-purple-400">
+            <button onclick="toggleSection('unit-4-body', this)" class="w-full p-6 text-right flex items-center justify-between hover:bg-emerald-900/30 transition">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-purple-300 shrink-0">
+                        <i data-lucide="microscope" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-purple-400 uppercase tracking-wider">Unit IV • Labs 1–4 & Course Specification</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/30">لوحات المجهر الإلكتروني + توصيف BOT. 213</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5" data-editable="true">
+                            الوحدة الرابعة: عملي بيولوجيا الخلية والمجهر الإلكتروني وتوصيف المقرر (<span class="en-term">TEM Plates & Syllabus</span>)
+                        </h2>
+                    </div>
+                </div>
+                <i data-lucide="chevron-down" class="w-6 h-6 text-purple-300 transition-transform duration-300 chevron-icon"></i>
+            </button>
+
+            <div id="unit-4-body" class="layer-content open">
+                <div class="layer-inner p-6 pt-0 space-y-6 border-t border-emerald-500/20">
+                    
+                    <!-- Lab 1-4 TEM Ultrastructure Plates -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
+                        <!-- Lab 1: TEM & Specimen Prep -->
+                        <div class="rounded-2xl bg-emerald-950/75 border border-purple-500/30 p-4 space-y-2">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">LAB (1): TEM</span>
+                            <h4 class="font-bold text-white text-sm" data-editable="true">المجهر الإلكتروني النافذ (<span class="en-term">TEM</span>) وتحضير العينات</h4>
+                            <ol class="text-[11px] text-emerald-100/85 space-y-1 list-decimal list-inside" data-editable="true">
+                                <li>التثبيت الكيميائي (<span class="en-term">Glutaraldehyde & OsO₄</span>).</li>
+                                <li>التجفيف بالإيثانول والأسيتون (<span class="en-term">Dehydration</span>).</li>
+                                <li>الترويق (<span class="en-term">Clearing</span>).</li>
+                                <li>الطمر في راتنجات الإيبوكسي (<span class="en-term">Embedding</span>).</li>
+                                <li>التقطيع بالميكروتوم الفائق (<span class="en-term">0.02–0.1 µm</span>).</li>
+                                <li>الصبغ بالمعادن الثقيلة (<span class="en-term">Lead citrate & Uranyl acetate</span>).</li>
+                            </ol>
+                        </div>
+
+                        <!-- Lab 2: Trilaminar Plasma Membrane -->
+                        <div class="rounded-2xl bg-emerald-950/75 border border-purple-500/30 p-4 space-y-2">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">LAB (2): Membrane</span>
+                            <h4 class="font-bold text-white text-sm" data-editable="true">التركيب ثلاثي الطبقات (<span class="en-term">Trilaminar / Railroad Track</span>)</h4>
+                            <svg viewBox="0 0 220 90" class="w-full h-auto rounded-lg bg-black/70 p-2 border border-purple-400/20">
+                                <rect x="15" y="18" width="190" height="12" fill="#e2e8f0"/>
+                                <rect x="15" y="30" width="190" height="22" fill="#334155"/>
+                                <rect x="15" y="52" width="190" height="12" fill="#e2e8f0"/>
+                                <text x="110" y="78" text-anchor="middle" fill="#cbd5e1" font-size="9">2.5nm Dark + 3nm Light + 2.5nm Dark (5-8 nm)</text>
+                            </svg>
+                            <p class="text-[11px] text-emerald-100/85" data-editable="true">
+                                يظهر الغشاء البلازمي في صور <span class="en-term">TEM</span> كخطين داكنين (ارتباط الأوزميوم بالرؤوس القطبية) بينهما منطقة فاتحة (الذيول الكارهة للماء).
+                            </p>
+                        </div>
+
+                        <!-- Lab 3: Ultrastructure of Chloroplast -->
+                        <div class="rounded-2xl bg-emerald-950/75 border border-purple-500/30 p-4 space-y-2">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">LAB (3): Chloroplast</span>
+                            <h4 class="font-bold text-white text-sm" data-editable="true">التركيب الدقيق للبلاستيدة الخضراء</h4>
+                            <svg viewBox="0 0 220 90" class="w-full h-auto rounded-lg bg-black/70 p-2 border border-emerald-400/20">
+                                <ellipse cx="110" cy="45" rx="95" ry="36" fill="#064e3b" stroke="#34d399" stroke-width="2.5"/>
+                                <ellipse cx="110" cy="45" rx="89" ry="31" fill="none" stroke="#6ee7b7" stroke-width="1"/>
+                                <!-- Grana Stacks -->
+                                <g fill="#10b981">
+                                    <rect x="55" y="30" width="22" height="5" rx="2"/><rect x="55" y="37" width="22" height="5" rx="2"/><rect x="55" y="44" width="22" height="5" rx="2"/><rect x="55" y="51" width="22" height="5" rx="2"/>
+                                    <rect x="100" y="26" width="22" height="5" rx="2"/><rect x="100" y="33" width="22" height="5" rx="2"/><rect x="100" y="40" width="22" height="5" rx="2"/><rect x="100" y="47" width="22" height="5" rx="2"/><rect x="100" y="54" width="22" height="5" rx="2"/>
+                                    <rect x="145" y="32" width="22" height="5" rx="2"/><rect x="145" y="39" width="22" height="5" rx="2"/><rect x="145" y="46" width="22" height="5" rx="2"/>
+                                </g>
+                                <line x1="77" y1="39" x2="100" y2="39" stroke="#a7f3d0" stroke-width="2"/>
+                                <line x1="122" y1="42" x2="145" y2="42" stroke="#a7f3d0" stroke-width="2"/>
+                            </svg>
+                            <p class="text-[11px] text-emerald-100/85" data-editable="true">
+                                غلاف مزدوج، ستروما (<span class="en-term">Stroma</span>) لتثبيت <span class="en-term">CO₂</span>، وأقراص ثايلاكويد متراصة في جرانوم (<span class="en-term">Grana</span>) متصلة بصفائح (<span class="en-term">Stroma lamellae</span>).
+                            </p>
+                        </div>
+
+                        <!-- Lab 4: Ultrastructure of Mitochondria -->
+                        <div class="rounded-2xl bg-emerald-950/75 border border-purple-500/30 p-4 space-y-2">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">LAB (4): Mitochondria</span>
+                            <h4 class="font-bold text-white text-sm" data-editable="true">التركيب الدقيق للميتوكوندريا والأعراف</h4>
+                            <svg viewBox="0 0 220 90" class="w-full h-auto rounded-lg bg-black/70 p-2 border border-rose-400/20">
+                                <rect x="18" y="15" width="184" height="60" rx="30" fill="#4c0519" stroke="#fb7185" stroke-width="2.5"/>
+                                <path d="M 35 23 L 65 23 L 65 42 L 75 42 L 75 23 L 105 23 L 105 45 L 115 45 L 115 23 L 145 23 L 145 40 L 155 40 L 155 23 L 185 23" fill="none" stroke="#fda4af" stroke-width="2"/>
+                                <circle cx="65" cy="46" r="2.5" fill="#fde047"/><circle cx="105" cy="49" r="2.5" fill="#fde047"/><circle cx="145" cy="44" r="2.5" fill="#fde047"/>
+                                <text x="110" y="66" text-anchor="middle" fill="#fecdd3" font-size="8.5">Cristae + F₁ Elementary Particles</text>
+                            </svg>
+                            <p class="text-[11px] text-emerald-100/85" data-editable="true">
+                                غشاء خارجي أملس وداخلي منثنٍ لأعراف (<span class="en-term">Cristae</span>) تحمل الجسيمات الأولية (<span class="en-term">F₁ particles</span>) المسؤولة عن فسفرة <span class="en-term">ADP</span> إلى <span class="en-term">ATP</span>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Course Specification & Assessment Breakdown -->
+                    <div class="p-5 rounded-2xl bg-emerald-950/60 border border-emerald-500/25 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2" data-editable="true">
+                                <i data-lucide="award" class="w-5 h-5 text-amber-400"></i>
+                                <span>توصيف المقرر وتوزيع الدرجات (<span class="en-term">BOT. 213 Course Specification - 100 Marks</span>)</span>
+                            </h3>
+                            <span class="text-xs text-emerald-300 font-mono">Credit Hours: 3 (2 Theo + 3 Prac)</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center">
+                            <div class="p-3 rounded-xl bg-emerald-900/40 border border-emerald-500/20">
+                                <div class="text-xl font-black text-cyan-300">10%</div>
+                                <div class="text-xs text-emerald-100 font-bold mt-1">أعمال فصلية 1</div>
+                                <div class="text-[10px] text-emerald-400">الأسبوع 7</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-emerald-900/40 border border-emerald-500/20">
+                                <div class="text-xl font-black text-cyan-300">10%</div>
+                                <div class="text-xs text-emerald-100 font-bold mt-1">أعمال فصلية 2</div>
+                                <div class="text-[10px] text-emerald-400">الأسبوع 12</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-emerald-900/40 border border-emerald-500/20">
+                                <div class="text-xl font-black text-amber-300">5%</div>
+                                <div class="text-xs text-emerald-100 font-bold mt-1">أنشطة وكراسة</div>
+                                <div class="text-[10px] text-emerald-400">الأسابيع 2,4,6,10</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-emerald-900/40 border border-emerald-500/20">
+                                <div class="text-xl font-black text-emerald-300">10%</div>
+                                <div class="text-xs text-emerald-100 font-bold mt-1">الامتحان العملي</div>
+                                <div class="text-[10px] text-emerald-400">الأسبوع 15</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-emerald-900/40 border border-emerald-500/20">
+                                <div class="text-xl font-black text-purple-300">5%</div>
+                                <div class="text-xs text-emerald-100 font-bold mt-1">الامتحان الشفوي</div>
+                                <div class="text-[10px] text-emerald-400">الأسبوع 15</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-gradient-to-br from-emerald-600/40 to-cyan-600/40 border border-cyan-400/40">
+                                <div class="text-xl font-black text-white">60%</div>
+                                <div class="text-xs text-cyan-200 font-bold mt-1">النظري النهائي</div>
+                                <div class="text-[10px] text-cyan-300">الأسبوع 16</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs text-emerald-300/70 border-t border-emerald-500/20 mt-12">
+        <p data-editable="true">
+            جامعة الزقازيق • كلية العلوم • قسم النبات والميكروبيولوجي — مقرر العلاقات المائية وبيولوجيا الخلية (BOT. 213) • العام الجامعي 2025–2026
+        </p>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: ADD CUSTOM NOTE / EXPERIMENT CARD -->
+    <!-- ===================================================================== -->
+    <div id="add-note-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bio-glass rounded-3xl max-w-lg w-full p-6 border border-emerald-400/40 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-400"></i>
+                    <span>إضافة بطاقة شرح أو تجربة جديدة للموقع</span>
+                </h3>
+                <button onclick="closeModal('add-note-modal')" class="text-emerald-300 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm">
+                <div>
+                    <label class="block text-emerald-200 font-bold mb-1">عنوان البطاقة / التجربة:</label>
+                    <input type="text" id="new-note-title" placeholder="مثال: ملخص قوانين الجهد المائي أو تجربة إضافية" class="w-full bg-emerald-950 border border-emerald-500/40 rounded-xl p-2.5 text-white focus:outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-emerald-200 font-bold mb-1">القسم التابع له:</label>
+                    <select id="new-note-tag" class="w-full bg-emerald-950 border border-emerald-500/40 rounded-xl p-2.5 text-white focus:outline-none focus:border-cyan-400">
+                        <option value="الوحدة 1: العلاقات المائية">الوحدة 1: العلاقات المائية</option>
+                        <option value="الوحدة 2: التجارب العملية">الوحدة 2: التجارب العملية</option>
+                        <option value="الوحدة 3: بيولوجيا الخلية">الوحدة 3: بيولوجيا الخلية</option>
+                        <option value="ملخص امتحانات">ملخص امتحانات</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-emerald-200 font-bold mb-1">المحتوى العلمي والشرح:</label>
+                    <textarea id="new-note-content" rows="4" placeholder="اكتب الشرح، المعادلات، أو خطوات التجربة هنا..." class="w-full bg-emerald-950 border border-emerald-500/40 rounded-xl p-2.5 text-white focus:outline-none focus:border-cyan-400"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('add-note-modal')" class="px-4 py-2 rounded-xl bg-emerald-900/60 text-emerald-200 text-xs font-bold">إلغاء</button>
+                <button onclick="saveNewNote()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-emerald-950 text-xs font-extrabold">حفظ وإضافة للموقع</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: EXPORT & PUBLISH WEBSITE GUIDE -->
+    <!-- ===================================================================== -->
+    <div id="publish-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bio-glass rounded-3xl max-w-2xl w-full p-6 border border-cyan-400/40 space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+                    <i data-lucide="globe" class="w-6 h-6 text-cyan-400"></i>
+                    <span>تصدير ونشر الموقع على الإنترنت مجاناً</span>
+                </h3>
+                <button onclick="closeModal('publish-modal')" class="text-emerald-300 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+                هذا الموقع مصمم كملف ويب مستقل بالكامل (<span class="en-term">Single-File Standalone HTML</span>) يتضمن كل التصميمات، الرسوم ثلاثية الأبعاد، والتعديلات التي قمت بحفظها. يمكنك تحميله الآن ونشره برابط مباشر مجاني في أقل من دقيقة:
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="p-3.5 rounded-2xl bg-emerald-950/80 border border-emerald-500/30 space-y-1.5">
+                    <div class="font-extrabold text-cyan-300 text-sm">الخطوة 1: تحميل نسخة الموقع المعدّلة</div>
+                    <p class="text-emerald-200/80">اضغط على زر التحميل بالأسفل للحصول على ملف <span class="en-term font-mono text-amber-300">BOT213-Interactive-Book.html</span> محدثاً بكل تعديلاتك.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-emerald-950/80 border border-emerald-500/30 space-y-1.5">
+                    <div class="font-extrabold text-emerald-300 text-sm">الخطوة 2: النشر المجاني (Netlify / GitHub)</div>
+                    <p class="text-emerald-200/80">ارفع الملف إلى <strong>Netlify Drop</strong> (<span class="en-term">app.netlify.com/drop</span>) بالسحب والإفلات فقط، وسيعطيك رابطاً عاماً فوراً لمشاركته مع الطلاب!</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-emerald-500/20">
+                <button onclick="copySourceCode()" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-900/70 hover:bg-emerald-800 text-emerald-200 border border-emerald-500/30 text-xs font-bold transition">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>نسخ الكود المصدري بالكامل</span>
+                </button>
+                <button onclick="exportStandaloneHTML()" class="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-emerald-950 text-xs sm:text-sm font-black shadow-lg shadow-cyan-500/25 transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>تحميل ملف الموقع الجاهز للنشر (.html)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: 3D ENGINE, INTERACTIVITY, EDIT MODE & LOCALSTORAGE -->
+    <!-- ===================================================================== -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // ---------------------------------------------------------------------
+        // 1. TOAST NOTIFICATION SYSTEM (No alert/confirm used)
+        // ---------------------------------------------------------------------
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'success' 
+                ? 'bg-emerald-900/95 border-emerald-400 text-emerald-100' 
+                : 'bg-amber-900/95 border-amber-400 text-amber-100';
+            toast.className = `px-4 py-2.5 rounded-xl border ${colors} shadow-xl backdrop-blur-md text-xs font-bold flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ---------------------------------------------------------------------
+        // 2. ACCORDION & SECTION LAYERS NAVIGATION
+        // ---------------------------------------------------------------------
+        function toggleSection(targetId, btnElement) {
+            const content = document.getElementById(targetId);
+            if (!content) return;
+            const isOpen = content.classList.contains('open');
+            content.classList.toggle('open');
+            
+            const icon = btnElement ? btnElement.querySelector('.chevron-icon') : null;
+            if (icon) {
+                icon.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+            }
+        }
+
+        function openUnit(unitId) {
+            const el = document.getElementById(unitId);
+            const body = document.getElementById(unitId + '-body');
+            if (body && !body.classList.contains('open')) {
+                body.classList.add('open');
+                const icon = el.querySelector('.chevron-icon');
+                if (icon) icon.style.transform = 'rotate(180deg)';
+            }
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. INTERACTIVE OSMOSIS & PLASMOLYSIS SIMULATOR
+        // ---------------------------------------------------------------------
+        function setCellState(state) {
+            const membrane = document.getElementById('sim-membrane');
+            const vacuole = document.getElementById('sim-vacuole');
+            const nucleus = document.getElementById('sim-nucleus');
+            const arrows = document.getElementById('sim-arrows');
+            const title = document.getElementById('sim-state-title');
+            const desc = document.getElementById('sim-state-desc');
+            const formula = document.getElementById('sim-state-formula');
+
+            if (state === 'hypotonic') {
+                membrane.setAttribute('x', '26');
+                membrane.setAttribute('y', '21');
+                membrane.setAttribute('width', '208');
+                membrane.setAttribute('height', '128');
+                membrane.setAttribute('rx', '18');
+                vacuole.setAttribute('rx', '82');
+                vacuole.setAttribute('ry', '46');
+                nucleus.setAttribute('cx', '55');
+                arrows.textContent = 'H₂O ⟹ الداخل (انتفاخ)';
+                title.textContent = 'حالة الخلية المنتفخة (Turgid Cell - Endosmosis)';
+                desc.textContent = 'عند وضع الخلية في محلول منخفض التركيز (Hypotonic)، يدخل الماء بالأسموزية الداخلية (Endosmosis)، وتمتلئ الفجوة العصارية ويضغط البروتوبلازم على الجدار (TP = WP) ويصبح عجز ضغط الانتشار DPD = 0.';
+                formula.textContent = 'Turgid Cell: OP = TP  ⟹  DPD = OP - TP = 0  |  Ψw = 0 bars';
+            } else if (state === 'isotonic') {
+                membrane.setAttribute('x', '34');
+                membrane.setAttribute('y', '28');
+                membrane.setAttribute('width', '192');
+                membrane.setAttribute('height', '114');
+                membrane.setAttribute('rx', '16');
+                vacuole.setAttribute('rx', '62');
+                vacuole.setAttribute('ry', '35');
+                nucleus.setAttribute('cx', '65');
+                arrows.textContent = 'H₂O ⇄ اتزان ديناميكي';
+                title.textContent = 'حالة الخلية المترهلة / المتعادلة (Flaccid Cell - Isotonic)';
+                desc.textContent = 'عندما يتساوى تركيز المحلول داخل وخارج الخلية، لا توجد حركة صافية للماء، وينعدم ضغط الامتلاء (TP = 0) ويصبح عجز ضغط الانتشار مساوياً للضغط الأسموزي (DPD = OP).';
+                formula.textContent = 'Flaccid Cell: TP = 0  ⟹  DPD = OP - 0 = OP  |  Ψw = Ψs';
+            } else if (state === 'hypertonic') {
+                membrane.setAttribute('x', '65');
+                membrane.setAttribute('y', '45');
+                membrane.setAttribute('width', '130');
+                membrane.setAttribute('height', '80');
+                membrane.setAttribute('rx', '35');
+                vacuole.setAttribute('rx', '32');
+                vacuole.setAttribute('ry', '18');
+                nucleus.setAttribute('cx', '95');
+                arrows.textContent = 'H₂O ⟸ الخارج (بلزمة)';
+                title.textContent = 'حالة الخلية المتبلزمة (Plasmolysed Cell - Exosmosis)';
+                desc.textContent = 'عند وضع الخلية في محلول عالي التركيز (Hypertonic)، يخرج الماء من الفجوة العصارية للخارج (Exosmosis) فينكمش البروتوبلازم ويبتعد عن الجدار الخلوي ويصبح ضغط الامتلاء سالباً.';
+                formula.textContent = 'Plasmolysed Cell: Negative TP (-Ψp)  ⟹  DPD = OP - (-TP) = OP + TP';
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. INTERACTIVE CELL A vs CELL B WATER FLOW CALCULATOR
+        // ---------------------------------------------------------------------
+        function calculateWaterFlow() {
+            const opA = parseFloat(document.getElementById('calc-op-a').value) || 0;
+            const tpA = parseFloat(document.getElementById('calc-tp-a').value) || 0;
+            const opB = parseFloat(document.getElementById('calc-op-b').value) || 0;
+            const tpB = parseFloat(document.getElementById('calc-tp-b').value) || 0;
+
+            const dpdA = opA - tpA;
+            const dpdB = opB - tpB;
+            const resBox = document.getElementById('calc-flow-result');
+
+            if (dpdA > dpdB) {
+                resBox.innerHTML = `DPD(A) = <span class="text-cyan-300">${dpdA} atm</span> | DPD(B) = <span class="text-emerald-300">${dpdB} atm</span> ⟹ ينتقل الماء من <strong>الخلية (B) إلى الخلية (A)</strong> لأن DPD(B) &lt; DPD(A).`;
+            } else if (dpdB > dpdA) {
+                resBox.innerHTML = `DPD(A) = <span class="text-cyan-300">${dpdA} atm</span> | DPD(B) = <span class="text-emerald-300">${dpdB} atm</span> ⟹ ينتقل الماء من <strong>الخلية (A) إلى الخلية (B)</strong> لأن DPD(A) &lt; DPD(B).`;
+            } else {
+                resBox.innerHTML = `DPD(A) = ${dpdA} atm | DPD(B) = ${dpdB} atm ⟹ <strong>حالة اتزان ديناميكي</strong> (لا توجد حركة صافية للماء لتساوي DPD).`;
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. GLOBAL INSTANT SEARCH FILTER
+        // ---------------------------------------------------------------------
+        document.getElementById('global-search').addEventListener('input', function(e) {
+            const term = e.target.value.trim().toLowerCase();
+            if (!term) return;
+            // Automatically open all layers when searching so matches are visible
+            document.querySelectorAll('.layer-content').forEach(el => el.classList.add('open'));
+        });
+
+        // ---------------------------------------------------------------------
+        // 6. EDIT MODE, CUSTOM NOTES & LOCALSTORAGE PERSISTENCE
+        // ---------------------------------------------------------------------
+        let isEditMode = false;
+
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const body = document.body;
+            const banner = document.getElementById('edit-mode-banner');
+            const label = document.getElementById('edit-btn-label');
+            const editables = document.querySelectorAll('[data-editable="true"]');
+
+            if (isEditMode) {
+                body.classList.add('edit-mode-active');
+                banner.classList.remove('hidden');
+                label.textContent = 'إنهاء التعديل (محفوظ)';
+                editables.forEach((el, idx) => {
+                    if (!el.dataset.editId) el.dataset.editId = 'ed-' + idx;
+                    el.setAttribute('contenteditable', 'true');
+                });
+                showToast('تم تفعيل وضع التعديل المباشر! اضغط على أي نص لتعديله.');
+            } else {
+                body.classList.remove('edit-mode-active');
+                banner.classList.add('hidden');
+                label.textContent = 'وضع التعديل';
+                editables.forEach(el => el.removeAttribute('contenteditable'));
+                saveEditsToStorage();
+                showToast('تم حفظ جميع تعديلاتك بنجاح.');
+            }
+        }
+
+        // Auto-save edits on input
+        document.addEventListener('input', function(e) {
+            if (isEditMode && e.target.dataset && e.target.dataset.editable === 'true') {
+                saveEditsToStorage();
+            }
+        });
+
+        function saveEditsToStorage() {
+            const data = {};
+            document.querySelectorAll('[data-editable="true"]').forEach((el, idx) => {
+                const key = el.dataset.editId || ('ed-' + idx);
+                el.dataset.editId = key;
+                data[key] = el.innerHTML;
+            });
+            localStorage.setItem('bot213_edits', JSON.stringify(data));
+        }
+
+        function loadEditsFromStorage() {
+            const saved = localStorage.getItem('bot213_edits');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    document.querySelectorAll('[data-editable="true"]').forEach((el, idx) => {
+                        const key = 'ed-' + idx;
+                        el.dataset.editId = key;
+                        if (data[key]) el.innerHTML = data[key];
+                    });
+                } catch (err) { console.error(err); }
+            }
+            const savedColor = localStorage.getItem('bot213_accent');
+            if (savedColor) changeAccentColor(savedColor, false);
+            renderCustomNotes();
+        }
+
+        function changeAccentColor(hex, notify = true) {
+            document.documentElement.style.setProperty('--accent-glow', hex);
+            document.getElementById('theme-color-picker').value = hex;
+            localStorage.setItem('bot213_accent', hex);
+            if (notify) showToast('تم تحديث لون التمييز.');
+        }
+
+        function resetAllEdits() {
+            localStorage.removeItem('bot213_edits');
+            localStorage.removeItem('bot213_custom_notes');
+            localStorage.removeItem('bot213_accent');
+            location.reload();
+        }
+
+        // Custom Notes Modal & Storage
+        function openAddNoteModal() {
+            document.getElementById('add-note-modal').classList.remove('hidden');
+        }
+        function openPublishModal() {
+            document.getElementById('publish-modal').classList.remove('hidden');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function saveNewNote() {
+            const title = document.getElementById('new-note-title').value.trim();
+            const tag = document.getElementById('new-note-tag').value;
+            const content = document.getElementById('new-note-content').value.trim();
+            if (!title || !content) {
+                showToast('يرجى إدخال عنوان ومحتوى البطاقة أولاً.', 'warn');
+                return;
+            }
+            const notes = JSON.parse(localStorage.getItem('bot213_custom_notes') || '[]');
+            notes.push({ id: Date.now(), title, tag, content });
+            localStorage.setItem('bot213_custom_notes', JSON.stringify(notes));
+            
+            document.getElementById('new-note-title').value = '';
+            document.getElementById('new-note-content').value = '';
+            closeModal('add-note-modal');
+            renderCustomNotes();
+            showToast('تمت إضافة البطاقة الجديدة بنجاح!');
+        }
+
+        function deleteCustomNote(id) {
+            let notes = JSON.parse(localStorage.getItem('bot213_custom_notes') || '[]');
+            notes = notes.filter(n => n.id !== id);
+            localStorage.setItem('bot213_custom_notes', JSON.stringify(notes));
+            renderCustomNotes();
+            showToast('تم حذف البطاقة.');
+        }
+
+        function renderCustomNotes() {
+            const notes = JSON.parse(localStorage.getItem('bot213_custom_notes') || '[]');
+            const sec = document.getElementById('custom-notes-section');
+            const grid = document.getElementById('custom-notes-grid');
+            if (notes.length === 0) {
+                sec.classList.add('hidden');
+                return;
+            }
+            sec.classList.remove('hidden');
+            grid.innerHTML = notes.map(n => `
+                <div class="bio-glass rounded-2xl p-5 border border-amber-400/40 space-y-2 relative">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">${n.tag}</span>
+                        <button onclick="deleteCustomNote(${n.id})" class="text-red-400 hover:text-red-300 text-xs font-bold">حذف</button>
+                    </div>
+                    <h4 class="text-base font-extrabold text-white">${n.title}</h4>
+                    <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed whitespace-pre-line">${n.content}</p>
+                </div>
+            `).join('');
+        }
+
+        // Export Standalone HTML File for Publishing
+        function exportStandaloneHTML() {
+            // Turn off active edit outlines before cloning
+            const wasEditing = isEditMode;
+            if (wasEditing) toggleEditMode();
+
+            const docClone = document.documentElement.cloneNode(true);
+            // Remove dynamically injected canvases so they re-initialize cleanly on load
+            const orgContainer = docClone.querySelector('#organelle-3d-container');
+            if (orgContainer) {
+                const oldCanvas = orgContainer.querySelector('canvas');
+                if (oldCanvas) oldCanvas.remove();
+            }
+
+            const htmlString = "<!DOCTYPE html>\n" + docClone.outerHTML;
+            const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'BOT213-Interactive-Book.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('تم تحميل ملف الموقع المستقل (BOT213-Interactive-Book.html) بنجاح!');
+        }
+
+        function copySourceCode() {
+            const htmlString = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+            const textarea = document.createElement('textarea');
+            textarea.value = htmlString;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('تم نسخ الكود المصدري للموقع إلى الحافظة!');
+        }
+
+        // ---------------------------------------------------------------------
+        // 7. THREE.JS 3D ENGINE (Ambient Background + Interactive 3D Organelles)
+        // ---------------------------------------------------------------------
+        let orgScene, orgCamera, orgRenderer, currentGroup;
+        let isDragging = false, prevMouse = { x: 0, y: 0 };
+
+        function init3DBackground() {
+            const canvas = document.getElementById('bg-3d-canvas');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 30;
+
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // Create floating H2O molecules and cellular spheres
+            const particles = new THREE.Group();
+            const geoSphere = new THREE.SphereGeometry(0.35, 16, 16);
+            const matEmerald = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.25 });
+            const matCyan = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.25 });
+
+            for (let i = 0; i < 65; i++) {
+                const mesh = new THREE.Mesh(geoSphere, i % 2 === 0 ? matEmerald : matCyan);
+                mesh.position.set(
+                    (Math.random() - 0.5) * 60,
+                    (Math.random() - 0.5) * 40,
+                    (Math.random() - 0.5) * 30
+                );
+                const scale = Math.random() * 1.4 + 0.4;
+                mesh.scale.set(scale, scale, scale);
+                particles.add(mesh);
+            }
+            scene.add(particles);
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            function animateBg() {
+                requestAnimationFrame(animateBg);
+                particles.rotation.y += 0.0012;
+                particles.rotation.x += 0.0006;
+                renderer.render(scene, camera);
+            }
+            animateBg();
+        }
+
+        function initOrganelleViewer() {
+            const container = document.getElementById('organelle-3d-container');
+            if (!container) return;
+
+            orgScene = new THREE.Scene();
+            orgCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            orgCamera.position.z = 7.5;
+
+            orgRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            orgRenderer.setSize(container.clientWidth, container.clientHeight);
+            orgRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(orgRenderer.domElement);
+
+            // Lights
+            const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+            orgScene.add(ambient);
+            const pointLight = new THREE.PointLight(0x34d399, 1.5, 50);
+            pointLight.position.set(5, 5, 8);
+            orgScene.add(pointLight);
+            const pointLight2 = new THREE.PointLight(0x06b6d4, 1.2, 50);
+            pointLight2.position.set(-5, -4, 6);
+            orgScene.add(pointLight2);
+
+            switch3DModel('water');
+
+            // Mouse & Touch Rotation
+            const dom = orgRenderer.domElement;
+            dom.addEventListener('mousedown', e => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+            window.addEventListener('mousemove', e => {
+                if (!isDragging || !currentGroup) return;
+                currentGroup.rotation.y += (e.clientX - prevMouse.x) * 0.01;
+                currentGroup.rotation.x += (e.clientY - prevMouse.y) * 0.01;
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+
+            dom.addEventListener('touchstart', e => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            }, { passive: true });
+            dom.addEventListener('touchend', () => { isDragging = false; });
+            dom.addEventListener('touchmove', e => {
+                if (!isDragging || !currentGroup || e.touches.length !== 1) return;
+                currentGroup.rotation.y += (e.touches[0].clientX - prevMouse.x) * 0.012;
+                currentGroup.rotation.x += (e.touches[0].clientY - prevMouse.y) * 0.012;
+                prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }, { passive: true });
+
+            window.addEventListener('resize', () => {
+                if (!container.clientWidth) return;
+                orgCamera.aspect = container.clientWidth / container.clientHeight;
+                orgCamera.updateProjectionMatrix();
+                orgRenderer.setSize(container.clientWidth, container.clientHeight);
+            });
+
+            function animateOrg() {
+                requestAnimationFrame(animateOrg);
+                if (currentGroup && !isDragging) {
+                    currentGroup.rotation.y += 0.008;
+                }
+                orgRenderer.render(orgScene, orgCamera);
+            }
+            animateOrg();
+        }
+
+        function switch3DModel(type) {
+            if (!orgScene) return;
+            if (currentGroup) orgScene.remove(currentGroup);
+            currentGroup = new THREE.Group();
+
+            // Reset button highlights
+            ['water', 'chloroplast', 'mitochondria', 'membrane'].forEach(k => {
+                const btn = document.getElementById('btn-3d-' + k);
+                if (btn) {
+                    btn.className = k === type 
+                        ? 'px-2 py-1 rounded-lg text-[11px] font-bold bg-cyan-500 text-emerald-950'
+                        : 'px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-900/80 text-emerald-200 hover:bg-emerald-700';
+                }
+            });
+
+            const caption = document.getElementById('model-3d-caption');
+
+            if (type === 'water') {
+                // Oxygen Atom (Red)
+                const oxy = new THREE.Mesh(
+                    new THREE.SphereGeometry(1.15, 32, 32),
+                    new THREE.MeshPhongMaterial({ color: 0xf43f5e, shininess: 90 })
+                );
+                currentGroup.add(oxy);
+
+                // Two Hydrogen Atoms at 104.5 degrees
+                const angle = (104.5 * Math.PI) / 180;
+                const dist = 1.9;
+                const hMat = new THREE.MeshPhongMaterial({ color: 0x38bdf8, shininess: 90 });
+                const h1 = new THREE.Mesh(new THREE.SphereGeometry(0.65, 24, 24), hMat);
+                h1.position.set(Math.sin(angle / 2) * dist, -Math.cos(angle / 2) * dist, 0);
+                const h2 = new THREE.Mesh(new THREE.SphereGeometry(0.65, 24, 24), hMat);
+                h2.position.set(-Math.sin(angle / 2) * dist, -Math.cos(angle / 2) * dist, 0);
+
+                // Covalent Bonds
+                const bondMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+                const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, dist, 12), bondMat);
+                b1.position.copy(h1.position).multiplyScalar(0.5);
+                b1.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), h1.position.clone().normalize());
+
+                const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, dist, 12), bondMat);
+                b2.position.copy(h2.position).multiplyScalar(0.5);
+                b2.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), h2.position.clone().normalize());
+
+                currentGroup.add(h1, h2, b1, b2);
+                caption.textContent = 'جزيء الماء القطبي (H₂O): زاوية 104.5° بين ذرتي الهيدروجين (δ+) والأكسجين (2δ-) لتكوين الروابط الهيدروجينية.';
+            } 
+            else if (type === 'chloroplast') {
+                // Outer translucent membrane
+                const outer = new THREE.Mesh(
+                    new THREE.SphereGeometry(2.2, 32, 24),
+                    new THREE.MeshPhongMaterial({ color: 0x10b981, transparent: true, opacity: 0.28, wireframe: false })
+                );
+                outer.scale.set(1.4, 0.75, 0.9);
+                currentGroup.add(outer);
+
+                // Grana Stacks (Thylakoid discs)
+                const discGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.12, 20);
+                const discMat = new THREE.MeshPhongMaterial({ color: 0x34d399, shininess: 80 });
+                const positions = [[-1.3, 0], [-0.4, 0.3], [0.5, -0.2], [1.3, 0.1]];
+                positions.forEach(([px, pz]) => {
+                    for (let j = -2; j <= 2; j++) {
+                        const disc = new THREE.Mesh(discGeo, discMat);
+                        disc.position.set(px, j * 0.18, pz);
+                        currentGroup.add(disc);
+                    }
+                });
+                caption.textContent = 'البلاستيدة الخضراء (Chloroplast): أقراص الثايلاكويد المتراصة (Grana) للتفاعلات الضوئية داخل الستروما (Stroma).';
+            } 
+            else if (type === 'mitochondria') {
+                const outer = new THREE.Mesh(
+                    new THREE.SphereGeometry(2.1, 32, 24),
+                    new THREE.MeshPhongMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.3 })
+                );
+                outer.scale.set(1.5, 0.75, 0.85);
+                currentGroup.add(outer);
+
+                // Inner Cristae Torus Rings
+                const cristaMat = new THREE.MeshPhongMaterial({ color: 0xfbbf24, shininess: 80 });
+                for (let i = -3; i <= 3; i++) {
+                    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75 - Math.abs(i)*0.08, 0.12, 12, 24), cristaMat);
+                    ring.position.x = i * 0.65;
+                    ring.rotation.y = Math.PI / 2;
+                    currentGroup.add(ring);
+                }
+                caption.textContent = 'الميتوكوندريا (Mitochondrion): الأعراف الداخلية (Cristae) تزيد مساحة السطح لإنتاج ATP عبر إنزيم ATP Synthase.';
+            } 
+            else if (type === 'membrane') {
+                // Phospholipid Bilayer 3D
+                const headGeo = new THREE.SphereGeometry(0.22, 16, 16);
+                const headMat = new THREE.MeshPhongMaterial({ color: 0x06b6d4 });
+                const tailGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.9, 8);
+                const tailMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+
+                for (let x = -4; x <= 4; x++) {
+                    for (let z = -2; z <= 2; z++) {
+                        if (x === 0 && z === 0) continue; // space for integral protein
+                        const hTop = new THREE.Mesh(headGeo, headMat);
+                        hTop.position.set(x * 0.55, 1.0, z * 0.55);
+                        const hBot = new THREE.Mesh(headGeo, headMat);
+                        hBot.position.set(x * 0.55, -1.0, z * 0.55);
+                        const t1 = new THREE.Mesh(tailGeo, tailMat);
+                        t1.position.set(x * 0.55, 0.45, z * 0.55);
+                        const t2 = new THREE.Mesh(tailGeo, tailMat);
+                        t2.position.set(x * 0.55, -0.45, z * 0.55);
+                        currentGroup.add(hTop, hBot, t1, t2);
+                    }
+                }
+                // Integral Transmembrane Protein
+                const protein = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.45, 0.45, 2.5, 20),
+                    new THREE.MeshPhongMaterial({ color: 0xa855f7, shininess: 100 })
+                );
+                currentGroup.add(protein);
+                caption.textContent = 'الغشاء البلازمي (Fluid Mosaic Model): طبقة فوسفوليبيدات مزدوجة يتخللها بروتين ناقل متكامل (Integral Protein).';
+            }
+
+            orgScene.add(currentGroup);
+        }
+
+        // Start 3D Animations & Restore Saved Edits on Window Load
+        window.onload = function() {
+            init3DBackground();
+            initOrganelleViewer();
+            loadEditsFromStorage();
+        };
+    </script>
+</body>
+</html>
